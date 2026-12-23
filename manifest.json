@@ -1,6 +1,6 @@
 {
-  "name": "Космонавт против демонов",
-  "short_name": "Космонавт",
+  "name": "Demon Orbit",
+  "short_name": "Demon Orbit",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",

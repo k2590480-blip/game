@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#141033">
-<title>Космонавт против демонов</title>
+<title>Demon Orbit</title>
 <meta name="claude:search" content="Аркада из текстовых символов под углом 45°: космонавт сам стреляет по демонам, игрок уворачивается и выбирает улучшения. Жанр как Vampire Survivors, управление пальцем или клавишами.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <style>
@@ -57,7 +57,7 @@ let Z=.8,P=[],dead=[],BL=[],drops=[],DF=1;
 const cfg={q:2,vol:.7,amb:1,blood:1,vib:1,z:.8,mus:1};try{Object.assign(cfg,JSON.parse(localStorage.getItem('cfg')))}catch(e){}Z=cfg.z;
 if(cfg.lang!='ru'&&cfg.lang!='en')cfg.lang=/^(ru|uk|be|kk)/i.test(typeof navigator!='undefined'&&navigator.language||'ru')?'ru':'en';
 const T=(ru,en)=>cfg.lang=='en'?en:ru,sec=()=>T('сек','s');
-function applyLang(){document.documentElement&&(document.documentElement.lang=cfg.lang);document.title=T('Космонавт против демонов','Astronaut vs Demons');
+function applyLang(){document.documentElement&&(document.documentElement.lang=cfg.lang);document.title='Demon Orbit';
  const q=(id,v)=>{const e=document.getElementById(id);if(e)e.setAttribute('aria-label',v)};q('zo',T('Отдалить','Zoom out'));q('zi',T('Приблизить','Zoom in'));q('pa',T('Пауза','Pause'));
  const d=document.getElementById('ds');if(d)d.textContent=T('⚡ Рывок','⚡ Dash')}
 function setLang(){cfg.lang=T('en','ru');try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}applyLang()}
@@ -353,7 +353,7 @@ function light(w,h,props){if(!cfg.q)return;const k=.25,lw=w*k|0,lh=h*k|0;if(LC.w
  for(let i=0;i<cfg.q*4;i++){const a=((i*233+t*(9+i)-p.x*Z*.6)%(w+500)+w+500)%(w+500)-250,b=((i*157-p.y*Z*.4)%(h+300)+h+300)%(h+300)-150;x.drawImage(FOG,a-220,b-80,440,160)}x.globalAlpha=1}
 let onHome=false;
 function home(){const i=(c,k)=>'<img '+(k||'')+' src="'+c.toDataURL()+'" alt="">';
- menu('<div class="row">'+i(SPR['&'][0])+i(HERO[0],'class="h"')+i(SPR['@'][0])+'</div><h2>'+T('Космонавт<br>против демонов','Astronaut<br>vs Demons')+'</h2><p>'+T('Рекорд убийств','Kill record')+': ☠ '+Math.max(...Object.keys(DIFF).map(killsOf))+'<br>'+T('Рекорд времени','Time record')+': '+Math.max(old,...Object.keys(DIFF).map(bestOf))+' '+sec()+'</p>',[[T('Играть','Play'),levels],...(db?[[T('★ Таблица рекордов','★ Leaderboard'),()=>board(home)]]:[]),[T('⚙ Настройки','⚙ Settings'),()=>openSettings(home)],[T('? Как играть','? How to play'),help],[T('⊕ English','⊕ Русский'),()=>{setLang();home()}]]);onHome=true}
+ menu('<div class="row">'+i(SPR['&'][0])+i(HERO[0],'class="h"')+i(SPR['@'][0])+'</div><h2>Demon Orbit</h2><p>'+T('Рекорд убийств','Kill record')+': ☠ '+Math.max(...Object.keys(DIFF).map(killsOf))+'<br>'+T('Рекорд времени','Time record')+': '+Math.max(old,...Object.keys(DIFF).map(bestOf))+' '+sec()+'</p>',[[T('Играть','Play'),levels],...(db?[[T('★ Таблица рекордов','★ Leaderboard'),()=>board(home)]]:[]),[T('⚙ Настройки','⚙ Settings'),()=>openSettings(home)],[T('? Как играть','? How to play'),help],[T('⊕ English','⊕ Русский'),()=>{setLang();home()}]]);onHome=true}
 function levels(){menu('<h2>'+T('Сложность','Difficulty')+'</h2>',[[T('☘ Легко','☘ Easy'),()=>play(.65)],[T('⚔ Средне','⚔ Normal'),()=>play(1)],[T('☠ Трудно','☠ Hard'),()=>play(1.4)],[T('← Назад','← Back'),home]])}
 function help(){menu('<h2>'+T('Как играть','How to play')+'</h2><p>'+T('Води пальцем, чтобы уворачиваться<br>(или WASD и стрелки).<br>Рывок: пробел или Shift. Пауза: Esc.<br>Стреляет космонавт сам.<br>«Рывок» спасает от укусов.<br>Зелёные кристаллы дают уровни,<br>аптечки лечат.<br>Иногда демоны окружают:<br>прорывайся рывком.','Drag your finger to dodge<br>(or use WASD and arrows).<br>Dash: Space or Shift. Pause: Esc.<br>The astronaut shoots on his own.<br>Dash saves you from bites.<br>Green crystals give levels,<br>medkits heal.<br>Sometimes demons surround you:<br>dash through them.')+'</p>',[[T('← Назад','← Back'),home]])}
 let AC,master,nb,wind,ft=0,sback;const lastS={};
