@@ -29,6 +29,19 @@ button{font:inherit;font-size:17px;width:min(320px,90vw);padding:14px;background
 #nick{font:inherit;font-size:17px;width:min(290px,80vw);padding:12px;border-radius:12px;border:1px solid #6fbf8a;background:#04120a;color:#fff;text-align:center}
 .f{font:inherit;font-size:17px;width:min(290px,80vw);padding:12px;border-radius:12px;border:1px solid #6fbf8a;background:#04120a;color:#fff;text-align:center;user-select:text;-webkit-user-select:text}
 #m a{color:#8fffd0;font-size:13px}
+#lbox{width:min(360px,100%);display:flex;flex-direction:column;gap:8px}
+#lbox:empty{display:none}
+#lbox .note{color:#ffd36a}
+#lbox .mine{display:flex;align-items:center;gap:12px;padding:10px 14px;border:2px solid #ffd36a;border-radius:14px;background:#ffd36a22;text-align:left}
+#lbox .place{font-size:26px;color:#ffd36a}
+#lbox .who{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
+#lbox .who span{font-size:12px;color:#b8d8c4}
+#lbox .score{white-space:pre;text-align:right;font-variant-numeric:tabular-nums}
+#lb{width:100%;background:#04120acc;border-radius:14px;overflow:hidden}
+#lb th{font-size:12px;color:#8fffd0;background:#1f5236}
+#lb td,#lb th{padding:9px 8px}
+#lb td:first-child,#lb th:first-child{text-align:center;width:48px}
+#lb tr.me{background:#ffd36a22}
 </style></head><body>
 <canvas id="c"></canvas><div id="z" style="position:fixed;right:12px;top:calc(90px + env(safe-area-inset-top));display:flex;gap:8px"><button style="width:52px" id="zo" aria-label="Отдалить" onclick="zoom(-.15)">−</button><button style="width:52px" id="zi" aria-label="Приблизить" onclick="zoom(.15)">+</button><button style="width:52px" id="pa" aria-label="Пауза" onclick="pause()">‖</button></div><button id="ds" onpointerdown="dash()" style="position:fixed;right:20px;bottom:calc(36px + env(safe-area-inset-bottom));width:100px;height:100px;border-radius:50%;touch-action:none">⚡ Рывок</button><div id="m" style="z-index:2"></div>
 <script src="firebase-config.js"></script>
@@ -58,19 +71,29 @@ oncontextmenu=e=>{if(e.target.tagName!='INPUT')e.preventDefault()};
 onpagehide=()=>{if(p&&t>0&&p.hp>0)save()};
 onkeydown=e=>{keys[e.code]=1;if(e.code=='Escape'&&!e.repeat){if(run)pause();else if(onPause){onPause=false;m.style.display='none';run=true;if(wind)wind.gain.value=cfg.amb*.09}}if(run&&(e.code=='Space'||e.code.startsWith('Shift'))){e.preventDefault();if(!e.repeat)dash()}};
 onblur=()=>{keys={};stick=null;pause()};
-function hudR(a,b,c,d,e){x.beginPath();x.moveTo(a+e,b);x.arcTo(a+c,b,a+c,b+d,e);x.arcTo(a+c,b+d,a,b+d,e);x.arcTo(a,b+d,a,b,e);x.arcTo(a,b,a+c,b,e);x.closePath()}
-function hudText(s,a,b,size,col,al){x.font='900 '+size+'px system-ui,sans-serif';x.textAlign=al||'center';x.textBaseline='middle';x.lineWidth=3;x.lineJoin='round';x.strokeStyle='#05060dee';x.strokeText(s,a,b);x.fillStyle=col||'#fff';x.fillText(s,a,b)}
-function hudBar(X,y,w,h,v,c1,c2,c3){v=Math.max(0,Math.min(1,v||0));x.save();hudR(X-3,y-3,w+6,h+6,(h+6)/2);x.fillStyle='#05060d';x.fill();hudR(X,y,w,h,h/2);x.fillStyle='#232842';x.fill();x.clip();
- if(v>0){const g=x.createLinearGradient(0,y,0,y+h);g.addColorStop(0,c1);g.addColorStop(.5,c2);g.addColorStop(1,c3);x.fillStyle=g;hudR(X,y,Math.max(h,w*v),h,h/2);x.fill();x.fillStyle='#ffffff66';hudR(X+4,y+2,Math.max(0,w*v-8),h*.25,h*.12);x.fill()}x.restore()}
-function hud(){const W=innerWidth,low=p.hp/p.max<.3,puls=low&&Math.sin(t*9)>0,ok=p.st>=35,X=86,w=W-X-16;x.save();
- const bg=x.createLinearGradient(0,8,0,88);bg.addColorStop(0,'#1c2140ee');bg.addColorStop(1,'#0b0e1ddd');hudR(8,8,W-16,80,22);x.fillStyle=bg;x.fill();x.lineWidth=2;x.strokeStyle=puls?'#ff4d6d':'#8b93d666';x.stroke();
- hudBar(X,18,w,22,p.hp/p.max,puls?'#ffd0d0':'#ff9aa8','#f0294f','#8f0a2c');hudText('♥ '+Math.max(0,Math.ceil(p.hp))+' / '+Math.round(p.max),X+w/2,30,14);
- hudBar(X,49,w,11,p.st/100,ok?'#fff3a8':'#c9b06a',ok?'#ffbe1a':'#8a6d2a',ok?'#c96a00':'#57400f');x.fillStyle='#05060d';x.fillRect(X+w*.35-1,49,2,11);hudText('⚡',X-10,55,12,ok?'#ffd23f':'#8a7a45');
- hudText('⏱ '+(t|0)+' '+sec(),X-2,75,13,'#cfd6ff','left');hudText('☠ '+kills,X+w,75,13,'#ff9aa8','right');
- const cx=42,cy=48;x.beginPath();x.arc(cx,cy,29,0,7);x.fillStyle='#05060d';x.fill();x.lineWidth=6;x.strokeStyle='#232842';x.beginPath();x.arc(cx,cy,25,0,7);x.stroke();
- x.strokeStyle='#3dffa8';x.lineCap='round';x.beginPath();x.arc(cx,cy,25,-1.5708,-1.5708+6.2832*Math.max(.001,Math.min(1,p.xp/p.need)));x.stroke();
- const c=x.createRadialGradient(cx-6,cy-8,2,cx,cy,22);c.addColorStop(0,'#9b7bff');c.addColorStop(1,'#35207a');x.beginPath();x.arc(cx,cy,20,0,7);x.fillStyle=c;x.fill();
- hudText(T('УР','LV'),cx,cy-9,9,'#d9ceff');hudText(''+p.lv,cx,cy+6,18);x.restore()}
+const PF={'У':'10001 10001 10001 01111 00001 10001 01110','L':'10000 10000 10000 10000 10000 10000 11111','0':'01110 10001 10011 10101 11001 10001 01110','1':'00100 01100 00100 00100 00100 00100 01110','2':'01110 10001 00001 00110 01000 10000 11111','3':'11110 00001 00001 01110 00001 00001 11110','4':'00010 00110 01010 10010 11111 00010 00010','5':'11111 10000 11110 00001 00001 10001 01110','6':'00110 01000 10000 11110 10001 10001 01110','7':'11111 00001 00010 00100 01000 01000 01000','8':'01110 10001 10001 01110 10001 10001 01110','9':'01110 10001 10001 01111 00001 00010 01100',':':'00000 00100 00100 00000 00100 00100 00000',
+'К':'10001 10010 10100 11000 10100 10010 10001','О':'01110 10001 10001 10001 10001 10001 01110','С':'01111 10000 10000 10000 10000 10000 01111','М':'10001 11011 10101 10101 10001 10001 10001','Н':'10001 10001 10001 11111 10001 10001 10001','А':'01110 10001 10001 11111 10001 10001 10001','В':'11110 10001 10001 11110 10001 10001 11110','Т':'11111 00100 00100 00100 00100 00100 00100','П':'11111 10001 10001 10001 10001 10001 10001','Р':'11110 10001 10001 11110 10000 10000 10000','И':'10001 10001 10011 10101 11001 10001 10001','Д':'00110 01010 01010 01010 01010 11111 10001','Е':'11111 10000 10000 11110 10000 10000 11111',
+'A':'01110 10001 10001 11111 10001 10001 10001','S':'01111 10000 10000 01110 00001 00001 11110','T':'11111 00100 00100 00100 00100 00100 00100','R':'11110 10001 10001 11110 10100 10010 10001','O':'01110 10001 10001 10001 10001 10001 01110','N':'10001 11001 10101 10011 10001 10001 10001','U':'10001 10001 10001 10001 10001 10001 01110','V':'10001 10001 10001 10001 10001 01010 00100','D':'11110 10001 10001 10001 10001 10001 11110','E':'11111 10000 10000 11110 10000 10000 11111','M':'10001 11011 10101 10101 10001 10001 10001',
+heart:'0110110 1111111 1111111 1111111 0111110 0011100 0001000',bolt:'0001110 0011100 0111000 1111110 0011100 0111000 1110000',gem:'0001000 0011100 0111110 1111111 0111110 0011100 0001000',skull:'0111110 1111111 1001001 1001001 1111111 0110110 0101010',clock:'0011100 0101010 1001001 1001111 1000001 0100010 0011100'};
+function pixShape(g,rows,a,b,u,col){g.fillStyle=col;rows.split(' ').forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]=='1')g.fillRect(a+i*u,b+j*u,u,u)})}
+function pixText(g,str,a,b,u,col,al,out='#0a0710',shade){const keys=PF[str]?[str]:[...str],wd=k=>k==' '?3:PF[k]?PF[k].indexOf(' '):5,len=(keys.reduce((s,k)=>s+wd(k)+1,0)-1)*u;if(al=='c')a-=len/2|0;if(al=='r')a-=len;
+ const pass=(dx,dy,cl)=>{let cx=a;for(const k of keys){if(PF[k])pixShape(g,PF[k],cx+dx,b+dy,u,cl);cx+=(wd(k)+1)*u}},o=Math.max(2,u*.6|0);
+ for(const[dx,dy]of[[-o,0],[o,0],[0,-o],[0,o],[-o,-o],[o,-o],[-o,o],[o,o],[0,o*2]])pass(dx,dy,out);pass(0,0,col);
+ if(shade){g.save();g.beginPath();g.rect(a-u,b+4*u,len+2*u,3*u);g.clip();pass(0,0,shade);g.restore()}return len}
+let hpTrail=1;
+function hudBar(X,y,w,h,v,hi,mid,lo,step,trail){v=Math.max(0,Math.min(1,v||0));const R=(a,b,c,d,col)=>{x.fillStyle=col;x.fillRect(a,b,c,d)},n=Math.round(w*v/2)*2;
+ R(X,y-4,w,h+8,'#0a0710');R(X-4,y,w+8,h,'#0a0710');R(X-2,y-2,w+4,h+4,'#0a0710');R(X,y-2,w,h+4,'#8d7ba6');R(X-2,y,w+4,h,'#8d7ba6');R(X,y,w,h,'#241a33');
+ if(trail>v)R(X,y,w*Math.min(1,trail),h,'#f4e9d8');
+ if(n>0){R(X,y,n,h,mid);R(X,y,n,Math.max(2,h/4|0),hi);R(X,y+h-Math.max(2,h/4|0),n,Math.max(2,h/4|0),lo)}
+ if(step)for(let i=1;i<step;i++)R(X+Math.round(w*i/step),y,2,h,'#0a0710aa')}
+function hud(){const W=innerWidth,hp=Math.max(0,p.hp/p.max),low=hp<.3,puls=low&&Math.sin(t*9)>0,ok=p.st>=35,X=38,w=W-X-64;x.save();
+ hpTrail=hpTrail>hp?Math.max(hp,hpTrail-.006):hp;
+ pixShape(x,PF.heart,9,14,3,'#0a0710');pixShape(x,PF.heart,9,12,3,puls?'#fff':'#e8344e');x.fillStyle='#ffb3bd';x.fillRect(12,15,3,3);
+ hudBar(X,14,w,18,hp,puls?'#ffd0d0':'#ff7b88',puls?'#ff8a8a':'#d9263f','#8e1230',10,hpTrail);pixText(x,''+Math.max(0,Math.ceil(p.hp)),W-9,16,2,'#fff','r');
+ pixShape(x,PF.bolt,12,42,2,ok?'#ffc928':'#7d6a3a');hudBar(X,44,w,10,p.st/100,ok?'#ffee9a':'#b7a268',ok?'#f0b01e':'#86702f',ok?'#a86a0c':'#574716',0);x.fillStyle='#fff';x.fillRect(X+Math.round(w*.35),40,2,4);
+ pixShape(x,PF.gem,12,59,2,'#3fd6c0');hudBar(X,62,w,8,p.xp/p.need,'#a5ffe9','#2fbfa8','#146a66',0);{const n=pixText(x,''+p.lv,W-9,50,3,'#ffd36a','r');pixText(x,T('УР','LV'),W-13-n,57,2,'#c9c2e8','r')}
+ pixShape(x,PF.clock,38,79,2,'#c9c2e8');pixText(x,(t/60|0)+':'+String((t|0)%60).padStart(2,'0'),57,79,2,'#fff');
+ pixShape(x,PF.skull,130,79,2,'#e8e0d0');pixText(x,''+kills,149,79,2,'#fff');x.restore()}
 function dash(){if(run&&p.st>=35&&!(p.dash>0)){p.st-=35;p.dash=.18;snd('dash')}}onkeyup=e=>{keys[e.code]=0;if(run&&e.code=='Space')e.preventDefault()};
 c.onpointerdown=e=>{if(stick)return;try{c.setPointerCapture(e.pointerId)}catch(_){}stick={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}};
 c.onpointermove=e=>{if(stick&&e.pointerId==stick.id){let a=e.clientX-stick.x,b=e.clientY-stick.y,l=Math.max(40,Math.hypot(a,b));stick.dx=a/l;stick.dy=b/l}};
@@ -360,7 +383,7 @@ function settings(){const o=(label,key,vals,names)=>[label+': '+names[vals.index
  menu('<h2>'+T('Настройки','Settings')+'</h2>',[o(T('★ Качество','★ Quality'),'q',[0,1,2],[T('низкое','low'),T('среднее','medium'),T('высокое','high')]),o(T('♪ Звук','♪ Sound'),'vol',[0,.35,.7,1],[T('выкл','off'),T('тихо','quiet'),T('средне','medium'),T('громко','loud')]),o(T('≋ Ветер и сверчки','≋ Wind and crickets'),'amb',[0,1],off()),o(T('♫ Музыка','♫ Music'),'mus',[0,1],off()),o(T('● Кровь','● Blood'),'blood',[0,1],off()),o(T('≈ Вибрация','≈ Vibration'),'vib',[0,1],off()),o(T('◎ Камера','◎ Camera'),'z',[.6,.8,1],[T('далеко','far'),T('средне','medium'),T('близко','close')]),[T('⊕ Язык: Русский','⊕ Language: English'),()=>{setLang();settings()}],[T('← Назад','← Back'),sback]])}
 function openSettings(back){sback=back;settings()}
 function paused(){save();menu('<h2>'+T('Пауза','Paused')+'</h2>',[[T('▶ Продолжить','▶ Resume'),()=>{}],[T('⚙ Настройки','⚙ Settings'),()=>openSettings(paused)],[T('↻ Начать заново','↻ Restart'),start],[T('⌂ Главное меню','⌂ Main menu'),home]]);onPause=true}
-let db=null,auth=null,user=null,rows=null,my=null,netState='',writing=false,again=false,busy=false,byMail=false,screen=null,unMine=null;
+let db=null,auth=null,user=null,rows=null,my=null,netState='',writing=false,again=false,busy=false,screen=null,unMine=null,view='table',pending='',seen=false;
 const num=v=>Number.isFinite(v)&&v>0?Math.floor(v):0;
 const cleanName=v=>[...v.normalize('NFKC').replace(/\s+/g,' ').trim()].slice(0,16).join('').trim();
 const keyOf=v=>'n:'+v.normalize('NFKC').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').replace(/\//g,'∕').trim();
@@ -370,12 +393,17 @@ function say(v){netState=v;paint()}
 function refresh(){if(screen&&m.style.display!='none'&&document.getElementById('lbox'))screen()}
 async function push(){if(!db||!user||!my)return;const b=localBest(),kills=Math.max(my.kills,b.kills),time=Math.max(my.time,b.time);if(kills==my.kills&&time==my.time)return;
  if(writing){again=true;return}writing=true;try{await db.collection('scores').doc(user.uid).set({name:my.name,key:my.key,kills,time})}catch(e){say(T('Не удалось сохранить рекорд.','Could not save your record.'))}writing=false;if(again){again=false;push()}}
+const clock=v=>(v/60|0)+':'+String(v%60).padStart(2,'0');
 function paint(){const box=document.getElementById('lbox');if(!box)return;box.textContent='';
- const note=v=>{const q=document.createElement('p');q.textContent=v;box.appendChild(q)};
- if(netState)note(netState);if(!rows){note(T('Загрузка…','Loading…'));return}if(!rows.length){note(T('Пока нет рекордов. Сыграй первым!','No records yet. Be the first!'));return}
- const tb=document.createElement('table');tb.id='lb';const line=(cells,tag,me)=>{const tr=tb.insertRow();if(me)tr.className='me';for(const v of cells){const c=document.createElement(tag);c.textContent=v;tr.appendChild(c)}};
- line(['№',T('Игрок','Player'),'☠',T('Сек','Sec')],'th');
- rows.forEach((q,i)=>line([i+1,q.name,q.kills,q.time],'td',user&&q.id==user.uid));box.appendChild(tb)}
+ const el=(tag,v,cls,to)=>{const q=document.createElement(tag);q.textContent=v;if(cls)q.className=cls;(to||box).appendChild(q);return q};
+ if(netState)el('p',netState,'note');if(!box.dataset.table)return;
+ if(!rows){el('p',T('Загрузка…','Loading…'));return}if(!rows.length){el('p',T('Пока нет рекордов. Стань первым!','No records yet. Be the first!'));return}
+ if(user&&my){const n=rows.findIndex(q=>q.id==user.uid),card=el('div','','mine');
+  el('b',n<0?'—':'#'+(n+1),'place',card);const who=el('div','','who',card);el('b',my.name,'',who);el('span',n<0?T('пока не в топ-20','not in the top 20 yet'):T('твоё место','your place'),'',who);
+  el('div','☠ '+my.kills+'\n⏱ '+clock(num(my.time)),'score',card)}
+ const tb=el('table','','');tb.id='lb';const line=(cells,tag,me)=>{const tr=tb.insertRow();if(me)tr.className='me';for(const v of cells)el(tag,v,'',tr)};
+ line([T('Место','Rank'),T('Игрок','Player'),T('Убито','Kills'),T('Время','Time')],'th');
+ rows.forEach((q,i)=>line([['🥇','🥈','🥉'][i]||i+1,q.name,q.kills,clock(q.time)],'td',user&&q.id==user.uid))}
 function authError(e){const c=e&&e.code||'';const map={'auth/invalid-email':['Неверный адрес почты.','Invalid email address.'],'auth/missing-password':['Введи пароль.','Enter a password.'],
  'auth/weak-password':['Пароль слишком короткий: нужно от 6 символов.','Password needs at least 6 characters.'],'auth/email-already-in-use':['Эта почта уже зарегистрирована. Нажми «Войти».','This email is already registered. Tap “Sign in”.'],
  'auth/invalid-credential':['Неверная почта или пароль.','Wrong email or password.'],'auth/popup-closed-by-user':['Вход отменён.','Sign-in cancelled.'],
@@ -405,23 +433,34 @@ async function removeAccount(back){const u=auth.currentUser;if(!u||busy)return;
 function confirmRemove(back){menu('<h2>'+T('Удалить аккаунт?','Delete account?')+'</h2><p>'+T('Имя и рекорды пропадут из таблицы.<br>Отменить это нельзя.','Your name and records will be removed.<br>This cannot be undone.')+'</p>',[[T('✕ Да, удалить','✕ Yes, delete'),()=>removeAccount(back)],[T('← Отмена','← Cancel'),()=>board(back)]])}
 function board(back){screen=()=>board(back);const keep={nick:val('nick'),email:val('email'),pass:val('pass')};
  const input=(id,type,ph,extra)=>'<input class="f" id="'+id+'" type="'+type+'" placeholder="'+ph+'" aria-label="'+ph+'" '+extra+'>';
- let fields='',list=[];const go=f=>()=>{f();};
- if(!user&&!byMail){fields='<p>'+T('Войди, чтобы попасть в таблицу.','Sign in to join the leaderboard.')+'</p>';
-  list=[[T('G Войти через Google','G Sign in with Google'),()=>{google();board(back)}],[T('✉ Войти по почте','✉ Sign in with email'),()=>{byMail=true;netState='';board(back)}],[T('← Назад','← Back'),back]]}
- else if(!user){fields=input('email','email',T('Почта','Email'),'autocomplete="email"')+input('pass','password',T('Пароль (от 6 символов)','Password (6+ characters)'),'autocomplete="current-password"');
-  const act=k=>()=>{const e=val('email'),p=val('pass');board(back);document.getElementById('email').value=e;document.getElementById('pass').value=p;withMail(k)};
-  list=[[T('→ Войти','→ Sign in'),act('in')],[T('✚ Создать аккаунт','✚ Create account'),act('new')],[T('↺ Забыли пароль?','↺ Forgot password?'),act('reset')],[T('← Назад','← Back'),()=>{byMail=false;netState='';board(back)}]]}
- else{fields=input('nick','text',T('Твоё имя в таблице','Your leaderboard name'),'maxlength="16"');
-  list=[[T('✓ Сохранить имя','✓ Save name'),()=>{const v=val('nick');board(back);document.getElementById('nick').value=v;claim(v)}],[T('⇥ Выйти','⇥ Sign out'),()=>{netState='';auth.signOut();board(back)}],[T('✕ Удалить аккаунт','✕ Delete account'),()=>confirmRemove(back)],[T('← Назад','← Back'),back]]}
- menu('<h2>'+T('Таблица рекордов','Leaderboard')+'</h2><div id="lbox"></div>'+fields+'<a href="privacy.html" target="_blank">'+T('Политика конфиденциальности','Privacy policy')+'</a>',list);
+ const link='<a href="privacy.html" target="_blank">'+T('Политика конфиденциальности','Privacy policy')+'</a>';
+ const open=v=>()=>{view=v;netState='';board(back)},redo=()=>board(back);
+ if(user&&view!='account')view='table';if(!user&&view=='account')view='table';
+ let title=T('🏆 Таблица рекордов','🏆 Leaderboard'),table=false,fields='',list;
+ const nickField=input('nick','text',T('Имя в таблице','Leaderboard name'),'maxlength="16"');
+ const saveNick=label=>[label,()=>{const v=val('nick');redo();document.getElementById('nick').value=v;claim(v)}];
+ if(view=='enter'){title=T('Регистрация','Sign up');fields='<p>'+T('Выбери, как войти','Choose how to sign in')+'</p>';
+  list=[[T('G Через Google','G With Google'),()=>{netState='';google();redo()}],[T('✉ По почте','✉ With email'),open('mail')],[T('← Назад','← Back'),open('table')]];fields+=link}
+ else if(view=='mail'){title=T('Вход по почте','Email sign-in');
+  fields=input('nick','text',T('Имя в таблице (новым игрокам)','Name (new players)'),'maxlength="16"')+input('email','email',T('Почта','Email'),'autocomplete="email"')+input('pass','password',T('Пароль (от 6 символов)','Password (6+ characters)'),'autocomplete="current-password"');
+  const act=k=>()=>{const n=val('nick'),e=val('email'),q=val('pass');redo();document.getElementById('nick').value=n;document.getElementById('email').value=e;document.getElementById('pass').value=q;
+   if(k=='new'&&!cleanName(n))return say(T('Впиши имя для таблицы.','Enter a name for the leaderboard.'));pending=k=='new'?n:'';withMail(k)};
+  list=[[T('Зарегистрироваться','Sign up'),act('new')],[T('→ У меня уже есть аккаунт','→ I have an account'),act('in')],[T('↺ Забыли пароль?','↺ Forgot password?'),act('reset')],[T('← Назад','← Back'),open('enter')]];fields+=link}
+ else if(view=='account'){title=T('Мой аккаунт','My account');fields=nickField;
+  list=[saveNick(T('✓ Сменить имя','✓ Change name')),[T('⇥ Выйти','⇥ Sign out'),()=>{view='table';netState='';auth.signOut();redo()}],[T('✕ Удалить аккаунт','✕ Delete account'),()=>confirmRemove(back)],[T('← К таблице','← Back to table'),open('table')]];fields+=link}
+ else if(user&&seen&&!my){title=T('Как тебя зовут?','Your name?');fields=nickField;
+  list=[saveNick(T('Готово','Done')),[T('← Назад','← Back'),back]]}
+ else{table=true;list=[[T('← Назад','← Back'),back]];
+  if(!user)list.unshift([T('Участвовать','Join'),open('enter')]);else if(my)list.push([T('⚙ Мой аккаунт','⚙ My account'),open('account')])}
+ menu('<h2>'+title+'</h2><div id="lbox"'+(table?' data-table="1"':'')+'></div>'+fields,list);
  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v};set('nick',keep.nick||(my&&my.name)||'');set('email',keep.email);set('pass',keep.pass);paint()}
 const load=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.appendChild(e)});
 async function connect(){const conf=window.FIREBASE_CONFIG;if(!conf)return;
  try{const V='https://www.gstatic.com/firebasejs/13.3.0/firebase-';await load(V+'app-compat.js');await Promise.all([load(V+'auth-compat.js'),load(V+'firestore-compat.js')]);
   firebase.initializeApp(conf);auth=firebase.auth();auth.languageCode=cfg.lang;db=firebase.firestore();if(onHome)home();
   db.collection('scores').orderBy('kills','desc').limit(20).onSnapshot(sn=>{rows=sn.docs.map(q=>{const v=q.data();return{id:q.id,name:String(v.name||'—'),kills:num(v.kills),time:num(v.time)}}).sort((a,b)=>b.kills-a.kills||b.time-a.time);paint()},()=>say(T('Нет связи с таблицей.','Cannot reach the leaderboard.')));
-  auth.onAuthStateChanged(u=>{user=u;my=null;if(unMine){unMine();unMine=null}netState='';
-   if(u){byMail=false;unMine=db.collection('scores').doc(u.uid).onSnapshot(s=>{const had=!!my;my=s.exists?s.data():null;push();if(!had&&my)refresh();else if(!my&&!s.metadata.fromCache&&!busy)say(T('Впиши имя, чтобы попасть в таблицу.','Enter a name to join the leaderboard.'))},()=>{})}
+  auth.onAuthStateChanged(u=>{user=u;my=null;seen=false;if(unMine){unMine();unMine=null}netState='';
+   if(u){unMine=db.collection('scores').doc(u.uid).onSnapshot(s=>{const had=seen,hadMy=!!my;my=s.exists?s.data():null;if(!s.metadata.fromCache||my)seen=true;push();if(my)pending='';else if(seen&&pending){const n=pending;pending='';claim(n)}if(had!=seen||(!hadMy&&my))refresh();else paint()},()=>{})}
    refresh()})
  }catch(e){db=null}}
 applyLang();start();home();connect();
