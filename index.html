@@ -99,7 +99,7 @@ button{font:inherit;font-size:17px;width:min(320px,90vw);padding:14px;background
 #m #adm button.danger{justify-content:center;background:linear-gradient(#e04030,#8a1410);border-color:#ffb0a0}
 #m #adm button.go2{justify-content:center;background:linear-gradient(#40c060,#146a30);border-color:#b0ffc0}
 </style></head><body>
-<canvas id="c"></canvas><div id="z" style="position:fixed;right:12px;top:calc(90px + env(safe-area-inset-top));display:flex;gap:8px"><button style="width:52px" id="zo" aria-label="Отдалить" onclick="zoom(-.15)">−</button><button style="width:52px" id="zi" aria-label="Приблизить" onclick="zoom(.15)">+</button><button style="width:52px" id="pa" aria-label="Пауза" onclick="pause()">‖</button></div><button id="ds" onpointerdown="dash()" style="position:fixed;right:20px;bottom:calc(36px + env(safe-area-inset-bottom));width:100px;height:100px;border-radius:50%;touch-action:none">⚡ Рывок</button><button id="lb" onpointerdown="fireLaser()" style="position:fixed;right:20px;bottom:calc(152px + env(safe-area-inset-bottom));width:100px;height:100px;border-radius:50%;touch-action:none;display:none;border:3px solid #b8ffd0;background:#0c8a3c;color:#fff;font-weight:bold;box-shadow:0 0 24px #30ff80">◎ ЛУЧ</button><div id="m" style="z-index:2"></div>
+<canvas id="c"></canvas><div id="z" style="position:fixed;right:12px;top:calc(90px + env(safe-area-inset-top));display:flex;gap:8px"><button style="width:52px" id="zo" aria-label="Отдалить" onclick="zoom(-.15)">−</button><button style="width:52px" id="zi" aria-label="Приблизить" onclick="zoom(.15)">+</button><button style="width:52px" id="pa" aria-label="Пауза" onclick="pause()">‖</button></div><button id="ds" onpointerdown="dash()" style="position:fixed;right:20px;bottom:calc(36px + env(safe-area-inset-bottom));width:100px;height:100px;border-radius:50%;touch-action:none">⚡ Рывок</button><div id="m" style="z-index:2"></div>
 <div id="sp" style="position:fixed;inset:0;z-index:50;background:#0b0820;touch-action:none;cursor:pointer">
 <canvas id="spc" style="position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated"></canvas>
 <div id="spt" style="position:absolute;left:18px;right:18px;bottom:calc(3.5% + env(safe-area-inset-bottom));min-height:3.2em;display:none;align-items:center;justify-content:center;padding:10px 12px;text-align:center;font:bold 14px/1.5 ui-monospace,monospace;color:#ffe9c0;text-shadow:2px 2px 0 #000;background:#12082acc;border:3px solid #6a3c8c;box-shadow:0 0 0 3px #0a0414,inset 0 0 0 2px #2a1248,0 0 18px #ff5a3040;pointer-events:none"></div></div>
@@ -235,7 +235,7 @@ if(cfg.lang!='ru'&&cfg.lang!='en')cfg.lang=/^(ru|uk|be|kk)/i.test(typeof navigat
 const T=(ru,en)=>cfg.lang=='en'?en:ru,sec=()=>T('сек','s');
 function applyLang(){document.documentElement&&(document.documentElement.lang=cfg.lang);document.title='Demon Orbit';
  const q=(id,v)=>{const e=document.getElementById(id);if(e)e.setAttribute('aria-label',v)};q('zo',T('Отдалить','Zoom out'));q('zi',T('Приблизить','Zoom in'));q('pa',T('Пауза','Pause'));
- const d=document.getElementById('ds');if(d)d.textContent=T('⚡ Рывок','⚡ Dash');const l=document.getElementById('lb');if(l)l.textContent=T('◎ ЛУЧ','◎ BEAM')}
+ const d=document.getElementById('ds');if(d)d.textContent=T('⚡ Рывок','⚡ Dash')}
 function setLang(){cfg.lang=T('en','ru');try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}applyLang()}
 function play(v){DF=v;start()}
 function size(){const d=Math.min(devicePixelRatio||1,[1,1.5,3][cfg.q]),w=innerWidth,h=innerHeight;W=w/Z;H=h/Z;c.width=w*d;c.height=h*d;c.style.width=w+'px';c.style.height=h+'px';x.setTransform(d*Z,0,0,d*Z,0,0)}
@@ -245,7 +245,7 @@ function burst(a,b,col,n){for(let i=0;i<n;i++){const g=Math.random()*7,v=40+Math
 onresize=size;size();
 oncontextmenu=e=>{if(e.target.tagName!='INPUT')e.preventDefault()};
 onpagehide=()=>{if(p&&t>0&&p.hp>0)save()};
-onkeydown=e=>{keys[e.code]=1;if(e.code=='Escape'&&!e.repeat){if(run)pause();else if(onPause){onPause=false;m.style.display='none';run=true;if(wind)wind.gain.value=cfg.amb*.09}}if(run&&(e.code=='Space'||e.code.startsWith('Shift'))){e.preventDefault();if(!e.repeat)dash()}if(run&&e.code=='KeyE'&&!e.repeat)fireLaser()};
+onkeydown=e=>{keys[e.code]=1;if(e.code=='Escape'&&!e.repeat){if(run)pause();else if(onPause){onPause=false;m.style.display='none';run=true;if(wind)wind.gain.value=cfg.amb*.09}}if(run&&(e.code=='Space'||e.code.startsWith('Shift'))){e.preventDefault();if(!e.repeat)dash()}};
 onblur=()=>{keys={};stick=null;pause()};
 const PF={'Г':'11111 10000 10000 10000 10000 10000 10000','Ь':'10000 10000 10000 11110 10001 10001 11110','F':'11111 10000 10000 11110 10000 10000 10000','I':'11111 00100 00100 00100 00100 00100 11111','x':'00000 00000 10001 01010 00100 01010 10001','У':'10001 10001 10001 01111 00001 10001 01110','L':'10000 10000 10000 10000 10000 10000 11111','0':'01110 10001 10011 10101 11001 10001 01110','1':'00100 01100 00100 00100 00100 00100 01110','2':'01110 10001 00001 00110 01000 10000 11111','3':'11110 00001 00001 01110 00001 00001 11110','4':'00010 00110 01010 10010 11111 00010 00010','5':'11111 10000 11110 00001 00001 10001 01110','6':'00110 01000 10000 11110 10001 10001 01110','7':'11111 00001 00010 00100 01000 01000 01000','8':'01110 10001 10001 01110 10001 10001 01110','9':'01110 10001 10001 01111 00001 00010 01100',':':'00000 00100 00100 00000 00100 00100 00000',
 'К':'10001 10010 10100 11000 10100 10010 10001','О':'01110 10001 10001 10001 10001 10001 01110','С':'01111 10000 10000 10000 10000 10000 01111','М':'10001 11011 10101 10101 10001 10001 10001','Н':'10001 10001 10001 11111 10001 10001 10001','А':'01110 10001 10001 11111 10001 10001 10001','В':'11110 10001 10001 11110 10001 10001 11110','Т':'11111 00100 00100 00100 00100 00100 00100','П':'11111 10001 10001 10001 10001 10001 10001','Р':'11110 10001 10001 11110 10000 10000 10000','И':'10001 10001 10011 10101 11001 10001 10001','Д':'00110 01010 01010 01010 01010 11111 10001','Е':'11111 10000 10000 11110 10000 10000 11111',
@@ -263,8 +263,7 @@ function hudBar(X,y,w,h,v,hi,mid,lo,step,trail){v=Math.max(0,Math.min(1,v||0));c
  if(n>0){R(X,y,n,h,mid);R(X,y,n,Math.max(2,h/4|0),hi);R(X,y+h-Math.max(2,h/4|0),n,Math.max(2,h/4|0),lo)}
  if(step)for(let i=1;i<step;i++)R(X+Math.round(w*i/step),y,2,h,'#0a0710aa')}
 // шкала заряда лазера на левой части экрана и кнопка выстрела
-function chargeGauge(){const on=lasering(),full=on&&p.ch>=1&&!p.beam;const lb=document.getElementById('lb');const vis=full&&run?'block':'none';if(lb.style.display!=vis)lb.style.display=vis;
- if(!on)return;const H=innerHeight,h=Math.min(240,H*.34),y=H*.5-h/2,X=14,w=16,R=(a,b,c,d,col)=>{x.fillStyle=col;x.fillRect(a,b,c,d)};x.save();
+function chargeGauge(){const on=lasering(),full=on&&p.ch>=1&&!p.beam; if(!on)return;const H=innerHeight,h=Math.min(240,H*.34),y=H*.5-h/2,X=14,w=16,R=(a,b,c,d,col)=>{x.fillStyle=col;x.fillRect(a,b,c,d)};x.save();
  R(X-4,y-4,w+8,h+8,'#0a0710');R(X-2,y-2,w+4,h+4,full&&Math.sin(t*10)>0?'#fff':'#8d7ba6');R(X,y,w,h,'#14261c');
  const f=Math.round((p.beam?p.beam.t/p.ld:p.ch)*h/2)*2;if(f>0){R(X,y+h-f,w,f,full?'#7aff9a':'#1fbf5a');R(X,y+h-f,4,f,'#d8ffe8')}
  for(let i=1;i<5;i++)R(X,y+Math.round(h*i/5),w,2,'#0a0710aa');
@@ -285,7 +284,10 @@ c.onpointerup=c.onpointercancel=c.onlostpointercapture=e=>{if(stick&&e.pointerId
 let onPause=false;
 function menu(title,list){if(typeof banned!='undefined'&&banned)[title,list]=banMenu();onHome=false;onPause=false;if(wind)wind.gain.value=0;run=false;stick=null;keys={};m.innerHTML=title;m.style.display='flex';m.style.pointerEvents='none';setTimeout(()=>m.style.pointerEvents='',350);
  list.forEach(([n,f])=>{const b=document.createElement('button');if(n[1]==' ')b.innerHTML='<b>'+n[0]+'</b>'+n.slice(2);else{b.textContent=n;b.className='go'}b.onclick=()=>{m.style.display='none';run=true;onPause=false;if(wind)wind.gain.value=cfg.amb*.09;f()};m.appendChild(b)})}
-function start(){newMap();p={x:0,y:0,hp:100,max:100,sp:170,dmg:12,rate:.55,n:1,pierce:0,mag:70,st:100,ux:1,uy:0,dash:0,xp:0,need:4,lv:1,inv:0,ch:0,lz:1,lw:26,ld:.55,beam:null,crit:0,regen:0,def:1,stm:1,drone:0,vamp:0,xpm:1};Q=[];E=[];B=[];G=[];P=[];dead=[];BL=[];drops=[];t=0;spawn=0;boss=45;shot=0;kills=0;horde=25+Math.random()*30;warn=false;P.push({x:0,y:-95,vx:0,vy:-7,life:3,col:'#ffe9a8',s:T(...MAP.name)})}
+function markRun(){stamped=null;if(!db||!user)return;const u=user.uid;db.collection('runs').doc(u).set({start:stamp()}).then(()=>{stamped=u}).catch(()=>{})}
+// в таблицу идёт только забег, начатый после входа, а не числа из памяти телефона
+const runBest=()=>stamped&&user&&stamped==user.uid?{kills,time:t|0}:{kills:0,time:0};
+function start(){markRun();newMap();p={x:0,y:0,hp:100,max:100,sp:170,dmg:12,rate:.55,n:1,pierce:0,mag:70,st:100,ux:1,uy:0,dash:0,xp:0,need:4,lv:1,inv:0,ch:0,lz:1,lw:26,ld:.55,beam:null,crit:0,regen:0,def:1,stm:1,drone:0,vamp:0,xpm:1};Q=[];E=[];B=[];G=[];P=[];dead=[];BL=[];drops=[];t=0;spawn=0;boss=45;shot=0;kills=0;horde=25+Math.random()*30;warn=false;P.push({x:0,y:-95,vx:0,vy:-7,life:3,col:'#ffe9a8',s:T(...MAP.name)})}
 const lasering=()=>gunId()==3,guns=()=>!lasering();
 const UP=[
  [['⚔ Урон +40%','⚔ Damage +40%'],()=>p.dmg*=1.4],
@@ -307,16 +309,19 @@ const UP=[
  [['∞ Лазер: луч дольше','∞ Laser: longer beam'],()=>p.ld+=.25,()=>lasering()&&p.ld<1.3]];
 // ── лазер: заряд копится сам (стоя вдвое быстрее), луч бьёт туда, куда ты шёл в последний раз
 const LEN=1300,strike=()=>Math.random()<p.crit?2.5:1;
-function laserAim(){const a=Math.atan2(p.uy,p.ux);face=p.ux<-.05?true:p.ux>.05?false:face;return a}
-function fireLaser(){if(!run||!lasering()||p.beam||p.ch<1||p.die>0)return;p.ch=0;p.beam={t:p.ld,a:Math.atan2(p.uy,p.ux),hit:new Set};p.sh=Math.max(p.sh||0,.35);snd('boss');snd('shot');buzz(90)}
+function laserTarget(){let T,min=420;for(const e of E){const q=Math.hypot(e.x-p.x,e.y-p.y);if(e.hp>0&&q<min){min=q;T=e}}return T}
+function laserAim(){const e=laserTarget();if(e){p.la=Math.atan2(e.y-p.y,e.x-p.x);face=e.x<p.x}else p.la=Math.atan2(p.uy,p.ux);return p.la}
+function fireLaser(){if(!run||!lasering()||p.beam||p.ch<1||p.die>0||!laserTarget())return;p.ch=0;p.beam={t:p.ld,a:laserAim(),hit:new Set};p.sh=Math.max(p.sh||0,.35);snd('boss');snd('shot');buzz(90)}
+// сколько заряда даёт убийство каждого демона (за убитых самим лучом заряда нет)
+const GAIN={'&':.05,'₽':.06,'$':.08,'*':.09,'%':.1,'@':.14,'{Ж}':1};
 function laser(d){if(!p.beam){// улучшение скорости стрельбы на заряд влияет очень слабо
-  const haste=1+(.55/p.rate-1)*.12;p.ch=Math.min(1,p.ch+d/8*(p.mv?1:2.2)*haste*p.lz)}
+  const haste=1+(.55/p.rate-1)*.12;p.ch=Math.min(1,p.ch+d/20*(p.mv?1:2)*haste*p.lz)}
  const b=p.beam,a=b?b.a:laserAim();shot=0;if(b)face=Math.cos(b.a)<0;p.aim=Math.atan2(Math.sin(a),Math.abs(Math.cos(a)));
- if(!b)return;const dx=Math.cos(b.a),dy=Math.sin(b.a);
+ if(!b){fireLaser();return}const dx=Math.cos(b.a),dy=Math.sin(b.a);
  for(const e of E){if(e.hp<=0||b.hit.has(e))continue;const X=e.x-p.x,Y=e.y-p.y,along=X*dx+Y*dy,side=Math.abs(X*dy-Y*dx);
-  if(along>0&&along<LEN&&side<p.lw+e.r){e.hp-=p.dmg*28*strike();e.hit=.15;b.hit.add(e);burst(e.x,e.y,'#7aff9a',6);spray(e.x,e.y,30,3)}}
+  if(along>0&&along<LEN&&side<p.lw+e.r){e.hp-=p.dmg*28*strike();e.hit=.15;if(e.hp<=0)e.byLaser=1;b.hit.add(e);burst(e.x,e.y,'#7aff9a',6);spray(e.x,e.y,30,3)}}
  p.kick=.1;if((b.t-=d)<=0)p.beam=null}
-function drawLaser(){if(!lasering()||p.die>0||(!p.beam&&p.ch<.6))return;const b=p.beam,a=b?b.a:Math.atan2(p.uy,p.ux),f=HERO[heroFrame()],k=face?-1:1,M=muzzleAt(f,p.aim||0);
+function drawLaser(){if(!lasering()||p.die>0||(!p.beam&&p.ch<.6))return;const b=p.beam,a=b?b.a:p.la||0,f=HERO[heroFrame()],k=face?-1:1,M=muzzleAt(f,p.aim||0);
  const X=sx(p.x)+k*M[0],Y=sy(p.y)+M[1],X2=X+Math.cos(a)*LEN,Y2=Y+Math.sin(a)*LEN*K;x.save();x.lineCap='round';
  const line=(col,w)=>{x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.moveTo(X,Y);x.lineTo(X2,Y2);x.stroke()};
  if(b){x.globalCompositeOperation='lighter';const z=(1+Math.sin(t*60)*.08)*Math.min(1,b.t*6+.2);
@@ -387,7 +392,7 @@ p.inv-=d;amb(d);p.kick=Math.max(0,(p.kick||0)-d);p.dust=(p.dust||0)-d;if(p.mv&&p
  for(const b of B){b.x+=b.vx*d;b.y+=b.vy*d;b.life-=d;
   for(const e of E)if(b.life>0&&e.hp>0&&!b.hit.has(e)&&Math.hypot(e.x-b.x,e.y-b.y)<e.r){e.hp-=p.dmg*WPN[b.w||0].dmg*strike();e.hit=.1;burst(b.x,b.y,'#fff',2);
    const R=WPN[b.w||0].boom;if(R){for(const o of E)if(o!==e&&Math.hypot(o.x-b.x,o.y-b.y)<R+o.r){o.hp-=p.dmg*WPN[b.w].dmg*.6;o.hit=.1}burst(b.x,b.y,'#d060ff',14);P.push({x:b.x,y:b.y,vx:0,vy:0,life:.3,ring:R/3,col:'#e48aff'})}spray(e.x,e.y,30,3);snd('hit',e.x);e.x+=b.vx*.012;e.y+=b.vy*.012;b.hit.add(e);if(b.left--<=0)b.life=0}}
- for(const e of E){const a=Math.atan2(p.y-e.y,p.x-e.x);e.hit-=d;if(e.hp<=0&&(e.big||Math.random()<.018))G.push({x:e.x,y:e.y+14,heal:1});if(e.hp<=0){kills++;if(p.vamp&&Math.random()<p.vamp)p.hp=Math.min(p.max,p.hp+3);gib(e);if(e.big){p.sh=.7;for(let i=1;i<4;i++)P.push({x:e.x,y:e.y,vx:0,vy:0,life:.3+i*.2,ring:40*i,col:'#ff60d0'})}}const wd=t-e.born>.7?d:0;if(e.big){if(wd&&e.hp>0)bossAI(e,wd)}else if(wd&&e.hp>0)move(e,a,wd);keep(e,e.r);if(e.s=='₽'||e.s=='@'||e.s=='%')solid(e,e.r*.6);
+ for(const e of E){const a=Math.atan2(p.y-e.y,p.x-e.x);e.hit-=d;if(e.hp<=0&&(e.big||Math.random()<.018))G.push({x:e.x,y:e.y+14,heal:1});if(e.hp<=0){kills++;if(lasering()&&!e.byLaser&&!p.beam)p.ch=Math.min(1,p.ch+(GAIN[e.s]||.05)*p.lz);if(p.vamp&&Math.random()<p.vamp)p.hp=Math.min(p.max,p.hp+3);gib(e);if(e.big){p.sh=.7;for(let i=1;i<4;i++)P.push({x:e.x,y:e.y,vx:0,vy:0,life:.3+i*.2,ring:40*i,col:'#ff60d0'})}}const wd=t-e.born>.7?d:0;if(e.big){if(wd&&e.hp>0)bossAI(e,wd)}else if(wd&&e.hp>0)move(e,a,wd);keep(e,e.r);if(e.s=='₽'||e.s=='@'||e.s=='%')solid(e,e.r*.6);
   if(e.hp>0&&t-e.born>.7&&p.inv<0&&!(p.dash>0)&&Math.hypot(e.x-p.x,e.y-p.y)<e.r){p.hp-=(e.big?44:21)*DF*p.def;p.inv=.6;snd('hurt');buzz(60)}
   if(e.hp<=0)for(let i=0;i<(e.big?12:1);i++)G.push({x:e.x+i*5,y:e.y,v:2})}
  E=E.filter(e=>e.hp>0);
@@ -1030,13 +1035,13 @@ function home(){const i=(c,k)=>'<img '+(k||'')+' src="'+c.toDataURL()+'" alt="">
  grid('tiles',bt.slice(1,5));grid('tiles small',bt.slice(5,7));bt[7].style.cssText='width:min(320px,90vw);justify-content:center';m.appendChild(bt[7]);if(bt[8]){bt[8].className='adm';m.appendChild(bt[8])}onHome=true}
 // телеграм-канал игры: QR для друга и кнопка для себя
 function telegram(){menu('<h2>Telegram</h2><p>'+T('Канал игры <b>@demon_orbit</b><br>Дай другу навести камеру на код.','Game channel <b>@demon_orbit</b><br>Let a friend scan the code.')+'</p><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATYAAAE2CAIAAABk3in+AAAEWklEQVR42u3dy20kMRBEwRxhrrJhLZH1skQ2yICWB3shiKoiI+6rnd9D9yHBfj3PE6CrDx8BSBSQKEgUkCggUZAoIFGQKCBRQKIgUUCiIFFAooBEQaKAREGigEQBiYJEAYmCRAGJAhIFiQISBSQKM7z3/el/n1+HfVg/v9+b3u/KX/7/v135jlb+st+Gqyi40QUkCkgUJApIFCQKSBSQKMS6KP3WGGm5eqnaD+37Fva95tt+G66i4EYXkChIFJAoIFGQKCBRkCgQ66JMWPmc57wN0G2/DVdRcKMLSBQkCkgUkChIFJAoSBSIdVHufjZW1TPXsm3Hc9uKy1UUJApIFJAoSBSQKCBRkCggUYh1EZn2VLWVs4v2bZ5wFQWJAhIFiQISBSQKEgUkCkgUYl2Um06+6XlKUNX2yG/DVRQkCkgUkChIFJAoSBSQKCBRiHVR+p300/Md7dvErPy/K9/CvvfrVCRXUZAoIFGQKCBRQKIgUUCiIFEgx6+Lbjtjpuf7rdo8+W24ioJEAYkCEgWJAhIFiQISBSQKB3g9z5Npu5aJZ9uctz3a9zS3nq+56vt1FQU3uoBEQaKARAGJgkQBiYJEgVy4LsrCVqPnRqTqVVVtrar2Ure9X1dRcKMLSBQkCkgUkChIFJAoSBTIkeuiFG2PYvM0/HSiib8cZxeBG11AooBEQaKARAGJgkQBiUKsi3L69shTxtJ+1XTbSU6uouBGF5AoSBSQKCBRkCggUZAoEE9GiyeUnfUMsn37obRcvFkXgRtdQKKAREGigEQBiYJEAYnCkd49X9Z5J9A45+ns85ZcRcGNLiBRQKIgUUCigERBooBEIc4uyoQzhCbulnruWnyDnowGSBQkCkgUJApIFJAoSBSQKMS6KP2eJNXzPJ6JG6CqVdPE59P1XIC5ioIbXUCiIFFAooBEQaKAREGiQKyLjj9/qCfvqP9T5FxFwY0uIFGQKCBRQKIgUUCiIFGg0DsDnxVVtfPo+Sywqs+56lVN3Dy5ioJEAYkCEgWJAhIFiQISBSQKsS7K6SuQns9c6/lktIl7qZ6v2VUU3OgCEgWJAhIFJAoSBSQKEgVy5LooA88f2reIWvnL+/ZDVZ/GxNOnXEUBiYJEAYmCRAGJAhIFiQIShVgX5fSVT9WupWoDtO//dXKVqyggUZAoIFGQKCBRQKIgUUCiEOsiUr22WVkIVe209r3fid+Rqyi40QUkCkgUJApIFCQKSBSQKMS66HIr+5J9C6GVDVDP/dB5pyK5ioJEAYmCRAGJAhIFiQISBYkCsS7KhNNrUnQuzr4N0MQ1Vc8TlVxFAYmCRAGJgkQBiQISBYkCEoVYF2XCU6hy2X4oRQuhqtOJ9u2WJp6Z5CoKbnQBiYJEAYkCEgWJAhIFiQKFXs/z+BTAVRSQKEgUkCggUZAoIFGQKCBRQKIgUUCiIFFAooBEQaKAREGigEQBiYJEAYmCRAGJAhIFiQISBSQKEgXW/AFzoJqX4cS0TQAAAABJRU5ErkJggg==" alt="QR" style="flex:none;width:230px;height:230px;border-radius:12px;image-rendering:pixelated">',
- [[T('✈ Открыть канал','✈ Open channel'),()=>window.open('https://t.me/demon_orbit','_blank','noopener')],[T('← Назад','← Back'),home]])}
+ [[T('✈ Открыть канал','✈ Open channel'),()=>(window.open('https://t.me/demon_orbit','_blank','noopener'),telegram())],[T('← Назад','← Back'),home]])}
 function skins(){const have=localBest().time,cur=SKINS[cfg.skin]&&unlocked(cfg.skin)?cfg.skin:0,time=v=>(v/60|0)+T(' мин',' min');
  menu('<h2>'+T('Скины','Skins')+'</h2><p>'+T('Открываются за время в одном забеге.<br>Твой рекорд: ','Unlocked by survival time in one run.<br>Your best: ')+(have/60|0)+':'+String(have%60).padStart(2,'0')+'</p><div class="skins">'+SKINS.map((k,id)=>{const ok=unlocked(id);
   return'<button type="button" id="sk'+id+'" class="skin'+(id==cur?' on':'')+(ok?'':' locked')+'"'+(ok?'':' disabled')+'><img src="'+preview(id).toDataURL()+'" alt=""><strong>'+T(...k.n)+'</strong><span>'+(id==cur?T('✓ Надет','✓ Equipped'):ok?T('Надеть','Equip'):'🔒 '+T('продержись ','survive ')+time(k.t))+'</span></button>'}).join('')+'</div>',[[T('← Назад','← Back'),home]]);
  SKINS.forEach((k,id)=>{const e=document.getElementById('sk'+id);if(e)e.onclick=()=>{if(!unlocked(id))return;cfg.skin=id;try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}HERO=makeHero(id);skins()}})}
 function levels(){menu('<h2>'+T('Сложность','Difficulty')+'</h2>',[[T('☘ Легко','☘ Easy'),()=>play(.65)],[T('⚔ Средне','⚔ Normal'),()=>play(1)],[T('☠ Трудно','☠ Hard'),()=>play(1.4)],[T('← Назад','← Back'),home]])}
-function help(){menu('<h2>'+T('Как играть','How to play')+'</h2><p>'+T('Води пальцем, чтобы уворачиваться<br>(или WASD и стрелки).<br>Рывок: пробел или Shift. Пауза: Esc.<br>Стреляет космонавт сам.<br>Лазер копит заряд (стоя быстрее):<br>повернись к демонам и жми «Луч».<br>«Рывок» спасает от укусов.<br>Зелёные кристаллы дают уровни,<br>аптечки лечат.<br>Иногда демоны окружают:<br>прорывайся рывком.','Drag your finger to dodge<br>(or use WASD and arrows).<br>Dash: Space or Shift. Pause: Esc.<br>The astronaut shoots on his own.<br>Dash saves you from bites.<br>Green crystals give levels,<br>medkits heal.<br>Sometimes demons surround you:<br>dash through them.')+'</p>',[[T('← Назад','← Back'),home]])}
+function help(){menu('<h2>'+T('Как играть','How to play')+'</h2><p>'+T('Води пальцем, чтобы уворачиваться<br>(или WASD и стрелки).<br>Рывок: пробел или Shift. Пауза: Esc.<br>Стреляет космонавт сам.<br>Лазер копит заряд (стоя быстрее):<br>стреляет лучом сам по ближнему демону.<br>«Рывок» спасает от укусов.<br>Зелёные кристаллы дают уровни,<br>аптечки лечат.<br>Иногда демоны окружают:<br>прорывайся рывком.','Drag your finger to dodge<br>(or use WASD and arrows).<br>Dash: Space or Shift. Pause: Esc.<br>The astronaut shoots on his own.<br>Dash saves you from bites.<br>Green crystals give levels,<br>medkits heal.<br>Sometimes demons surround you:<br>dash through them.')+'</p>',[[T('← Назад','← Back'),home]])}
 let AC,master,nb,wind,ft=0,sback;const lastS={};
 function au(){if(!AC){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;AC=new A();master=AC.createDynamicsCompressor();const out=AC.createGain();master.connect(out);out.connect(AC.destination);master.out=out;out.gain.value=cfg.vol;
  nb=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const a=nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
@@ -1064,7 +1069,7 @@ function settings(){const o=(label,key,vals,names)=>[label+': '+names[vals.index
  menu('<h2>'+T('Настройки','Settings')+'</h2>',[o(T('★ Качество','★ Quality'),'q',[0,1,2],[T('низкое','low'),T('среднее','medium'),T('высокое','high')]),o(T('♪ Звук','♪ Sound'),'vol',[0,.35,.7,1],[T('выкл','off'),T('тихо','quiet'),T('средне','medium'),T('громко','loud')]),o(T('≋ Ветер и сверчки','≋ Wind and crickets'),'amb',[0,1],off()),o(T('♫ Музыка','♫ Music'),'mus',[0,1],off()),o(T('● Кровь','● Blood'),'blood',[0,1],off()),o(T('≈ Вибрация','≈ Vibration'),'vib',[0,1],off()),o(T('◎ Камера','◎ Camera'),'z',[.6,.8,1],[T('далеко','far'),T('средне','medium'),T('близко','close')]),[T('⊕ Язык: Русский','⊕ Language: English'),()=>{setLang();settings()}],[T('← Назад','← Back'),sback]])}
 function openSettings(back){sback=back;settings()}
 function paused(){save();menu('<h2>'+T('Пауза','Paused')+'</h2>',[[T('▶ Продолжить','▶ Resume'),()=>{}],[T('⚙ Настройки','⚙ Settings'),()=>openSettings(paused)],[T('↻ Начать заново','↻ Restart'),start],[T('⌂ Главное меню','⌂ Main menu'),home]]);onPause=true}
-let db=null,auth=null,user=null,rows=null,my=null,netState='',writing=false,again=false,busy=false,screen=null,unMine=null,offline=false,view='table',pending='',seen=false;
+let stamped=null,db=null,auth=null,user=null,rows=null,my=null,netState='',writing=false,again=false,busy=false,screen=null,unMine=null,offline=false,view='table',pending='',seen=false;
 const num=v=>Number.isFinite(v)&&v>0?Math.floor(v):0;
 const cleanName=v=>[...v.normalize('NFKC').replace(/\s+/g,' ').trim()].slice(0,16).join('').trim();
 const keyOf=v=>'n:'+v.normalize('NFKC').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').replace(/\//g,'∕').replace(/\./g,'․').replace(/\$/g,'＄').replace(/#/g,'＃').replace(/\[/g,'［').replace(/\]/g,'］').trim();
@@ -1075,7 +1080,7 @@ function say(v){netState=v;paint()}
 const noNet=()=>T('Таблица сейчас недоступна: нет связи с сервером. Игра и рекорды на телефоне работают без неё.','The leaderboard is unavailable: no connection to the server. The game and your records on this phone work without it.');
 const connErr=x=>say(x&&x.code=='NETWORK'?noNet():T('Нет связи с таблицей. Код: ','Cannot reach the leaderboard. Code: ')+(x&&x.code||'?'));
 function refresh(){if(screen&&m.style.display!='none'&&document.getElementById('lbox'))screen()}
-async function push(){if(!db||!user||!my)return;const b=localBest(),kills=Math.max(my.kills,b.kills),time=Math.max(my.time,b.time);if(kills==my.kills&&time==my.time)return;
+async function push(){if(!db||!user||!my)return;const b=runBest(),kills=Math.max(my.kills,b.kills),time=Math.max(my.time,b.time);if(kills==my.kills&&time==my.time)return;
  if(writing){again=true;return}writing=true;try{await db.collection('scores').doc(user.uid).set({name:my.name,key:my.key,kills,time})}catch(e){say(T('Не удалось сохранить рекорд. Код: ','Could not save your record. Code: ')+(e&&e.code||'?'))}writing=false;if(again){again=false;push()}}
 const clock=v=>(v/60|0)+':'+String(v%60).padStart(2,'0');
 function paint(){const box=document.getElementById('lbox');if(!box)return;box.textContent='';
@@ -1104,7 +1109,7 @@ function withMail(kind){const email=val('email').trim(),pass=val('pass');if(!ema
 async function claim(raw){const name=cleanName(raw);if(busy||!user)return;if(!name)return say(T('Впиши имя.','Enter a name.'));
  const key=keyOf(name),uid=user.uid,names=db.collection('names'),ref=db.collection('scores').doc(uid);busy=true;say(T('Проверяю имя…','Checking the name…'));
  try{await db.runTransaction(async tx=>{const n=await tx.get(names.doc(key)),s=await tx.get(ref);
-   if(n.exists&&n.data().owner!==uid)throw new Error('taken');const o=s.exists?s.data():null,b=localBest();
+   if(n.exists&&n.data().owner!==uid)throw new Error('taken');const o=s.exists?s.data():null,b=runBest();
    if(!n.exists)tx.set(names.doc(key),{owner:uid});if(o&&o.key!==key)tx.delete(names.doc(o.key));
    tx.set(ref,{name,key,kills:Math.max(o?o.kills:0,b.kills),time:Math.max(o?o.time:0,b.time)})});
   say(T('Имя сохранено.','Name saved.'))
@@ -1114,7 +1119,7 @@ async function removeAccount(back){const u=auth.currentUser;if(!u||busy)return;
  busy=true;board(back);say(T('Удаляю…','Deleting…'));
  try{const ref=db.collection('scores').doc(u.uid),s=await ref.get({source:'server'});
   if(s.exists){const w=db.batch();w.delete(ref);w.delete(db.collection('names').doc(s.data().key));await w.commit()}
-  my=null;clearInterval(hb);await db.collection('users').doc(u.uid).delete().catch(()=>{});await u.delete();say(T('Аккаунт и рекорды в таблице удалены.','Your account and leaderboard records are deleted.'))
+  my=null;clearInterval(hb);await db.collection('users').doc(u.uid).delete().catch(()=>{});await db.collection('runs').doc(u.uid).delete().catch(()=>{});await u.delete();say(T('Аккаунт и рекорды в таблице удалены.','Your account and leaderboard records are deleted.'))
  }catch(e){say(T('Не получилось удалить. Войди заново и повтори.','Could not delete. Sign in again and retry.'))}busy=false}
 function confirmRemove(back){menu('<h2>'+T('Удалить аккаунт?','Delete account?')+'</h2><p>'+T('Имя и рекорды пропадут из таблицы.<br>Отменить это нельзя.','Your name and records will be removed.<br>This cannot be undone.')+'</p>',[[T('✕ Да, удалить','✕ Yes, delete'),()=>removeAccount(back)],[T('← Отмена','← Cancel'),()=>board(back)]])}
 let netErr='';
