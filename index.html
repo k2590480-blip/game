@@ -1025,6 +1025,9 @@ const keyOf=v=>'n:'+v.normalize('NFKC').toLowerCase().replace(/ё/g,'е').replac
 const localBest=()=>({kills:Math.max(0,...Object.keys(DIFF).map(killsOf)),time:Math.max(old,...Object.keys(DIFF).map(bestOf))});
 const val=id=>{const e=document.getElementById(id);return e?e.value:''};
 function say(v){netState=v;paint()}
+// подсказка, когда до сервера таблицы не достучаться
+const noNet=()=>T('Таблица сейчас недоступна: нет связи с сервером. Игра и рекорды на телефоне работают без неё.','The leaderboard is unavailable: no connection to the server. The game and your records on this phone work without it.');
+const connErr=x=>say(x&&x.code=='NETWORK'?noNet():T('Нет связи с таблицей. Код: ','Cannot reach the leaderboard. Code: ')+(x&&x.code||'?'));
 function refresh(){if(screen&&m.style.display!='none'&&document.getElementById('lbox'))screen()}
 async function push(){if(!db||!user||!my)return;const b=localBest(),kills=Math.max(my.kills,b.kills),time=Math.max(my.time,b.time);if(kills==my.kills&&time==my.time)return;
  if(writing){again=true;return}writing=true;try{await db.collection('scores').doc(user.uid).set({name:my.name,key:my.key,kills,time})}catch(e){say(T('Не удалось сохранить рекорд. Код: ','Could not save your record. Code: ')+(e&&e.code||'?'))}writing=false;if(again){again=false;push()}}
@@ -1032,7 +1035,7 @@ const clock=v=>(v/60|0)+':'+String(v%60).padStart(2,'0');
 function paint(){const box=document.getElementById('lbox');if(!box)return;box.textContent='';
  const el=(tag,v,cls,to)=>{const q=document.createElement(tag);q.textContent=v;if(cls)q.className=cls;(to||box).appendChild(q);return q};
  if(netState)el('p',netState,'note');if(!box.dataset.table)return;
- if(!rows){el('p',T('Загрузка…','Loading…'));return}if(offline){el('p',T('Нет связи с сервером. Проверь интернет или выключи VPN.','No connection to the server. Check the internet or turn off VPN.'),'note');return}
+ if(!rows){if(netState!=noNet())el('p',T('Загрузка…','Loading…'));return}if(offline){el('p',noNet(),'note');return}
  if(!rows.length){el('p',T('Пока нет рекордов. Стань первым!','No records yet. Be the first!'));return}
  if(user&&my){const n=rows.findIndex(q=>q.id==user.uid),card=el('div','','mine');
   el('b',n<0?'—':'#'+(n+1),'place',card);const who=el('div','','who',card);el('b',my.name,'',who);if(adminIds.has(user.uid))el('i',T('👑 АДМИН','👑 ADMIN'),'badge',who);el('span',n<0?T('пока не в топ-20','not in the top 20 yet'):T('твоё место','your place'),'',who);
@@ -1059,7 +1062,7 @@ async function claim(raw){const name=cleanName(raw);if(busy||!user)return;if(!na
    if(!n.exists)tx.set(names.doc(key),{owner:uid});if(o&&o.key!==key)tx.delete(names.doc(o.key));
    tx.set(ref,{name,key,kills:Math.max(o?o.kills:0,b.kills),time:Math.max(o?o.time:0,b.time)})});
   say(T('Имя сохранено.','Name saved.'))
- }catch(e){say(e.message=='taken'?T('Имя «'+name+'» уже занято.','The name “'+name+'” is taken.'):T('Не получилось сохранить имя. Код: ','Could not save the name. Code: ')+(e&&e.code||'?'))}busy=false}
+ }catch(e){say(e.message=='taken'?T('Имя «'+name+'» уже занято.','The name “'+name+'” is taken.'):e&&e.code=='NETWORK'?noNet():T('Не получилось сохранить имя. Код: ','Could not save the name. Code: ')+(e&&e.code||'?'))}busy=false}
 async function removeAccount(back){const u=auth.currentUser;if(!u||busy)return;
  if(Date.now()-Date.parse(u.metadata.lastSignInTime)>240000){board(back);return say(T('Для удаления нажми «Выйти», войди снова и повтори.','To delete, sign out, sign in again and retry.'))}
  busy=true;board(back);say(T('Удаляю…','Deleting…'));
@@ -1069,7 +1072,7 @@ async function removeAccount(back){const u=auth.currentUser;if(!u||busy)return;
  }catch(e){say(T('Не получилось удалить. Войди заново и повтори.','Could not delete. Sign in again and retry.'))}busy=false}
 function confirmRemove(back){menu('<h2>'+T('Удалить аккаунт?','Delete account?')+'</h2><p>'+T('Имя и рекорды пропадут из таблицы.<br>Отменить это нельзя.','Your name and records will be removed.<br>This cannot be undone.')+'</p>',[[T('✕ Да, удалить','✕ Yes, delete'),()=>removeAccount(back)],[T('← Отмена','← Cancel'),()=>board(back)]])}
 let netErr='';
-function offlineBoard(back){screen=null;menu('<h2>'+T('🏆 Таблица рекордов','🏆 Leaderboard')+'</h2><p>'+(netErr?T('Не получилось подключиться к серверу.<br>Проверь интернет. VPN может мешать.','Could not connect to the server.<br>Check the internet. VPN may get in the way.')+'<br><small>'+netErr+'</small>':T('Подключаюсь… Подожди пару секунд и нажми «Повторить».','Connecting… Wait a few seconds and tap Retry.'))+'</p>',
+function offlineBoard(back){screen=null;menu('<h2>'+T('🏆 Таблица рекордов','🏆 Leaderboard')+'</h2><p>'+(netErr?noNet()+'<br><small>'+netErr+'</small>':T('Подключаюсь… Подожди пару секунд и нажми «Повторить».','Connecting… Wait a few seconds and tap Retry.'))+'</p>',
  [[T('↺ Повторить','↺ Retry'),()=>{if(netErr){netErr='';connect()}setTimeout(()=>board(back),1500);offlineBoard(back)}],[T('← Назад','← Back'),back]])}
 function board(back){if(!db)return offlineBoard(back);screen=()=>board(back);const keep={nick:val('nick'),email:val('email'),pass:val('pass')};
  const input=(id,type,ph,extra)=>'<input class="f" id="'+id+'" type="'+type+'" placeholder="'+ph+'" aria-label="'+ph+'" '+extra+'>';
@@ -1182,10 +1185,10 @@ function makeDb(){
   batch:writes,runTransaction:async fn=>{const w=writes();await fn({get:d=>d.get(),set:w.set,delete:w.delete});await w.commit()}}}
 async function connect(){const conf=window.FIREBASE_CONFIG;if(!conf){netErr='firebase-config.js';return}
  try{await loadSdk();
-  if(!firebase.apps||!firebase.apps.length)firebase.initializeApp(conf);auth=firebase.auth();auth.languageCode=cfg.lang;db=makeDb();adminStart();setTimeout(()=>{if(rows==null)say(T('Нет связи с таблицей. Проверь интернет.','Cannot reach the leaderboard. Check the internet.'))},12000);if(onHome)home();
-  db.collection('scores').orderBy('kills','desc').limit(20).onSnapshot({includeMetadataChanges:true},sn=>{offline=sn.metadata.fromCache&&!sn.docs.length;rows=sn.docs.map(q=>{const v=q.data();return{id:q.id,name:String(v.name||'—'),kills:num(v.kills),time:num(v.time)}}).sort((a,b)=>b.kills-a.kills||b.time-a.time);paint()},x=>say(T('Нет связи с таблицей. Код: ','Cannot reach the leaderboard. Code: ')+(x&&x.code||'?')));
+  if(!firebase.apps||!firebase.apps.length)firebase.initializeApp(conf);auth=firebase.auth();auth.languageCode=cfg.lang;db=makeDb();adminStart();setTimeout(()=>{if(rows==null)say(noNet())},12000);if(onHome)home();
+  db.collection('scores').orderBy('kills','desc').limit(20).onSnapshot({includeMetadataChanges:true},sn=>{offline=sn.metadata.fromCache&&!sn.docs.length;if(netState==noNet())netState='';rows=sn.docs.map(q=>{const v=q.data();return{id:q.id,name:String(v.name||'—'),kills:num(v.kills),time:num(v.time)}}).sort((a,b)=>b.kills-a.kills||b.time-a.time);paint()},connErr);
   auth.onAuthStateChanged(u=>{user=u;adminAuth(u);my=null;seen=false;if(unMine){unMine();unMine=null}netState='';
-   if(u){unMine=db.collection('scores').doc(u.uid).onSnapshot({includeMetadataChanges:true},s=>{const had=seen,hadMy=!!my;my=s.exists?s.data():null;if(my&&(!hadMy))setTimeout(()=>presence(false),1500);if(!s.metadata.fromCache||my)seen=true;push();if(my)pending='';else if(seen&&pending){const n=pending;pending='';claim(n)}if(had!=seen||(!hadMy&&my))refresh();else paint()},x=>say(T('Нет связи с таблицей. Код: ','Cannot reach the leaderboard. Code: ')+(x&&x.code||'?')))}
+   if(u){unMine=db.collection('scores').doc(u.uid).onSnapshot({includeMetadataChanges:true},s=>{const had=seen,hadMy=!!my;my=s.exists?s.data():null;if(my&&(!hadMy))setTimeout(()=>presence(false),1500);if(!s.metadata.fromCache||my)seen=true;push();if(my)pending='';else if(seen&&pending){const n=pending;pending='';claim(n)}if(had!=seen||(!hadMy&&my))refresh();else paint()},connErr)}
    refresh()})
  }catch(e){db=null;netErr=String(e&&(e.message||e.type)||e).slice(0,80)}}
 equip();
