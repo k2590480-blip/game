@@ -1021,7 +1021,7 @@ function paused(){save();menu('<h2>'+T('Пауза','Paused')+'</h2>',[[T('▶ �
 let db=null,auth=null,user=null,rows=null,my=null,netState='',writing=false,again=false,busy=false,screen=null,unMine=null,offline=false,view='table',pending='',seen=false;
 const num=v=>Number.isFinite(v)&&v>0?Math.floor(v):0;
 const cleanName=v=>[...v.normalize('NFKC').replace(/\s+/g,' ').trim()].slice(0,16).join('').trim();
-const keyOf=v=>'n:'+v.normalize('NFKC').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').replace(/\//g,'∕').trim();
+const keyOf=v=>'n:'+v.normalize('NFKC').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').replace(/\//g,'∕').replace(/\./g,'․').replace(/\$/g,'＄').replace(/#/g,'＃').replace(/\[/g,'［').replace(/\]/g,'］').trim();
 const localBest=()=>({kills:Math.max(0,...Object.keys(DIFF).map(killsOf)),time:Math.max(old,...Object.keys(DIFF).map(bestOf))});
 const val=id=>{const e=document.getElementById(id);return e?e.value:''};
 function say(v){netState=v;paint()}
@@ -1096,12 +1096,12 @@ function board(back){if(!db)return offlineBoard(back);screen=()=>board(back);con
  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v};set('nick',keep.nick||(my&&my.name)||'');set('email',keep.email);set('pass',keep.pass);paint()}
 const load=src=>new Promise((ok,no)=>{const e=document.createElement('script');const bad=()=>{clearTimeout(t);e.onload=e.onerror=null;e.remove();no(new Error(T('сервер не отвечает','server does not answer')))},t=setTimeout(bad,9000);e.src=src;e.async=false;e.onload=()=>{clearTimeout(t);ok()};e.onerror=bad;document.head.appendChild(e)});
 // библиотеку берём у Google, а если он не открывается — с запасного адреса
-async function loadSdk(){let err;for(const V of['https://www.gstatic.com/firebasejs/13.3.0/firebase-','https://cdn.jsdelivr.net/npm/firebase@13.3.0/firebase-'])try{await load(V+'app-compat.js');await Promise.all([load(V+'auth-compat.js'),load(V+'firestore-compat.js')]);return}catch(e){err=e}throw err}
+async function loadSdk(){let err;for(const V of['https://www.gstatic.com/firebasejs/13.3.0/firebase-','https://cdn.jsdelivr.net/npm/firebase@13.3.0/firebase-'])try{await load(V+'app-compat.js');await Promise.all([load(V+'auth-compat.js'),load(V+'database-compat.js')]);return}catch(e){err=e}throw err}
 // ── админ, онлайн и баны ──
-// Кто админ, решает сервер (firestore-rules.txt); здесь только показ кнопок
+// Кто админ, решает сервер (database-rules.json); здесь только показ кнопок
 const ADMIN='k2590480@gmail.com';
 let isAdm=false,banned=false,adminIds=new Set,people=null,bans=new Map,admSel='',admFilter='all',admFind='',admErr='',admSure=false,me=null,hb=0,unBan=null,unAdm=[];
-const stamp=()=>{const F=window.firebase&&firebase.firestore&&firebase.firestore.FieldValue;return F?F.serverTimestamp():Date.now()};
+const stamp=()=>{const F=window.firebase&&firebase.database&&firebase.database.ServerValue;return F?F.TIMESTAMP:Date.now()};
 const ms=v=>v&&v.toMillis?v.toMillis():+v||0,online=u=>Date.now()-ms(u.seen)<150000&&!bans.has(u.id);
 const when=v=>{const n=ms(v);if(!n)return'—';const d=new Date(n),p=x=>String(x).padStart(2,'0');return p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())};
 const phone=()=>{const a=typeof navigator!='undefined'&&navigator.userAgent||'',m=a.match(/Android [\d.]+/);return m?m[0]:/iPhone|iPad/.test(a)?'iOS':/Windows/.test(a)?'Windows':'—'};
@@ -1150,9 +1150,23 @@ function adminPaint(){const box=typeof document!='undefined'&&document.getElemen
  const q=admFind.toLowerCase();if(q)list=list.filter(u=>((u.name||'')+' '+(u.email||'')).toLowerCase().includes(q));
  if(!list.length)el('p',T('Никого нет','Nobody here'),'',ls);
  for(const u of list){const b=btn(null,()=>{admSel=u.id;admSure=false;adminPaint()},'',ls);el('i',bans.has(u.id)?'⛔':'●',online(u)?'on':'',b);const d=el('span',null,'',b);el('strong',(u.name||T('без имени','no name'))+(adminIds.has(u.id)?' 👑':''),'',d);el('small',u.email||u.id,'',d);el('small',online(u)?T('в игре','online'):when(u.seen),'ago',b)}}
+// таблица живёт в Realtime Database: Firestore без VPN в России не открывается.
+// Здесь тонкая обёртка: коллекция/документ → путь в базе.
+const DB_URL='https://game-81d9c-default-rtdb.europe-west1.firebasedatabase.app';
+function makeDb(r){
+ const snap=(id,v)=>({id,exists:v!=null,data:()=>v,metadata:{fromCache:false}});
+ const listen=(q,make,a)=>{const[cb,err]=a.filter(x=>typeof x=='function'),f=s=>cb(make(s));q.on('value',f,err);return()=>q.off('value',f)};
+ const list=(q,desc)=>({onSnapshot:(...a)=>listen(q,s=>{const docs=[];s.forEach(c=>{docs.push(snap(c.key,c.val()))});if(desc)docs.reverse();return{docs,metadata:{fromCache:false}}},a)});
+ const doc=path=>{const x=r.ref(path),id=path.split('/')[1];return{path,
+   get:async()=>snap(id,(await x.once('value')).val()),set:v=>x.set(v),delete:()=>x.remove(),
+   onSnapshot:(...a)=>listen(x,s=>snap(id,s.val()),a)}};
+ // несколько записей разом: всё или ничего
+ const writes=()=>{const w={};return{set:(d,v)=>{w[d.path]=v},delete:d=>{w[d.path]=null},commit:async()=>{if(Object.keys(w).length)await r.ref().update(w)}}};
+ return{collection:c=>({doc:i=>doc(c+'/'+i),...list(r.ref(c)),orderBy:(field,dir)=>({limit:n=>list(r.ref(c).orderByChild(field).limitToLast(n),dir=='desc')})}),
+  batch:writes,runTransaction:async fn=>{const w=writes();await fn({get:d=>d.get(),set:w.set,delete:w.delete});await w.commit()}}}
 async function connect(){const conf=window.FIREBASE_CONFIG;if(!conf){netErr='firebase-config.js';return}
  try{await loadSdk();
-  if(!firebase.apps||!firebase.apps.length)firebase.initializeApp(conf);auth=firebase.auth();auth.languageCode=cfg.lang;db=firebase.firestore();try{db.settings({experimentalForceLongPolling:true,merge:true})}catch(e){}adminStart();if(onHome)home();
+  if(!firebase.apps||!firebase.apps.length)firebase.initializeApp({databaseURL:DB_URL,...conf});auth=firebase.auth();auth.languageCode=cfg.lang;db=makeDb(firebase.database());adminStart();setTimeout(()=>{if(rows==null)say(T('Нет связи с таблицей. Проверь интернет.','Cannot reach the leaderboard. Check the internet.'))},12000);if(onHome)home();
   db.collection('scores').orderBy('kills','desc').limit(20).onSnapshot({includeMetadataChanges:true},sn=>{offline=sn.metadata.fromCache&&!sn.docs.length;rows=sn.docs.map(q=>{const v=q.data();return{id:q.id,name:String(v.name||'—'),kills:num(v.kills),time:num(v.time)}}).sort((a,b)=>b.kills-a.kills||b.time-a.time);paint()},x=>say(T('Нет связи с таблицей. Код: ','Cannot reach the leaderboard. Code: ')+(x&&x.code||'?')));
   auth.onAuthStateChanged(u=>{user=u;adminAuth(u);my=null;seen=false;if(unMine){unMine();unMine=null}netState='';
    if(u){unMine=db.collection('scores').doc(u.uid).onSnapshot({includeMetadataChanges:true},s=>{const had=seen,hadMy=!!my;my=s.exists?s.data():null;if(my&&(!hadMy))setTimeout(()=>presence(false),1500);if(!s.metadata.fromCache||my)seen=true;push();if(my)pending='';else if(seen&&pending){const n=pending;pending='';claim(n)}if(had!=seen||(!hadMy&&my))refresh();else paint()},x=>say(T('Нет связи с таблицей. Код: ','Cannot reach the leaderboard. Code: ')+(x&&x.code||'?')))}
