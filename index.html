@@ -268,7 +268,7 @@ function chargeGauge(){const on=lasering(),full=on&&p.ch>=1&&!p.beam; if(!on)ret
  const f=Math.round((p.beam?p.beam.t/p.ld:p.ch)*h/2)*2;if(f>0){R(X,y+h-f,w,f,full?'#7aff9a':'#1fbf5a');R(X,y+h-f,4,f,'#d8ffe8')}
  for(let i=1;i<5;i++)R(X,y+Math.round(h*i/5),w,2,'#0a0710aa');
  pixText(x,full?T('ОГОНЬ','FIRE'):Math.floor(p.ch*100)+'%',X-4,y+h+14,2,full?'#8affb0':'#fff');
- if(!p.mv&&p.ch<1&&!p.beam)pixText(x,'x2',X+2,y-24,2,'#8affb0');x.restore()}
+ x.restore()}
 function hud(){const W=innerWidth,hp=Math.max(0,p.hp/p.max),low=hp<.3,puls=low&&Math.sin(t*9)>0,ok=p.st>=35,X=38,w=W-X-64;x.save();
  hpTrail=hpTrail>hp?Math.max(hp,hpTrail-.006):hp;
  pixShape(x,PF.heart,9,14,3,'#0a0710');pixShape(x,PF.heart,9,12,3,puls?'#fff':'#e8344e');x.fillStyle='#ffb3bd';x.fillRect(12,15,3,3);
@@ -292,8 +292,8 @@ const lasering=()=>gunId()==3,guns=()=>!lasering();
 const UP=[
  [['⚔ Урон +40%','⚔ Damage +40%'],()=>p.dmg*=1.4],
  [['» Стрельба быстрее','» Faster shooting'],()=>p.rate*=.8],
- [['∴ Ещё одна пуля','∴ One more bullet'],()=>p.n++,guns],
- [['↣ Пули пробивают насквозь','↣ Piercing bullets'],()=>p.pierce++,guns],
+ [['∴ Ещё одна пуля','∴ One more bullet'],()=>p.n++],
+ [['↣ Пули пробивают насквозь','↣ Piercing bullets'],()=>p.pierce++],
  [['≫ Скорость +15%','≫ Speed +15%'],()=>p.sp*=1.15],
  [['♥ Больше здоровья и лечение','♥ More health and heal'],()=>{p.max+=25;p.hp=p.max}],
  [['Ω Магнит для кристаллов','Ω Crystal magnet'],()=>p.mag*=1.5],
@@ -304,7 +304,7 @@ const UP=[
  [['◉ Спутник кружит и бьёт демонов','◉ Orbiting drone hits demons'],()=>p.drone++,()=>p.drone<4],
  [['♦ Вампир: убийства иногда лечат','♦ Vampire: kills can heal you'],()=>p.vamp+=.08,()=>p.vamp<.3],
  [['★ Опыт +25%','★ 25% more XP'],()=>p.xpm+=.25,()=>p.xpm<2],
- [['◎ Лазер: заряд быстрее','◎ Laser: faster charge'],()=>p.lz*=1.25,()=>lasering()&&p.lz<2.4],
+ [['◎ Лазер: за убийства больше заряда','◎ Laser: more charge per kill'],()=>p.lz*=1.25,()=>lasering()&&p.lz<2.4],
  [['═ Лазер: луч шире','═ Laser: wider beam'],()=>p.lw+=12,()=>lasering()&&p.lw<70],
  [['∞ Лазер: луч дольше','∞ Laser: longer beam'],()=>p.ld+=.25,()=>lasering()&&p.ld<1.3]];
 // ── лазер: заряд копится сам (стоя вдвое быстрее), луч бьёт туда, куда ты шёл в последний раз
@@ -314,14 +314,13 @@ function laserAim(){const e=laserTarget();if(e){p.la=Math.atan2(e.y-p.y,e.x-p.x)
 function fireLaser(){if(!run||!lasering()||p.beam||p.ch<1||p.die>0||!laserTarget())return;p.ch=0;p.beam={t:p.ld,a:laserAim(),hit:new Set};p.sh=Math.max(p.sh||0,.35);snd('boss');snd('shot');buzz(90)}
 // сколько заряда даёт убийство каждого демона (за убитых самим лучом заряда нет)
 const GAIN={'&':.05,'₽':.06,'$':.08,'*':.09,'%':.1,'@':.14,'{Ж}':1};
-function laser(d){if(!p.beam){// улучшение скорости стрельбы на заряд влияет очень слабо
-  const haste=1+(.55/p.rate-1)*.12;p.ch=Math.min(1,p.ch+d/20*(p.mv?1:2)*haste*p.lz)}
- const b=p.beam,a=b?b.a:laserAim();shot=0;if(b)face=Math.cos(b.a)<0;p.aim=Math.atan2(Math.sin(a),Math.abs(Math.cos(a)));
- if(!b){fireLaser();return}const dx=Math.cos(b.a),dy=Math.sin(b.a);
+function laser(d){
+ const b=p.beam;if(!b){fireLaser();return}face=Math.cos(b.a)<0;p.aim=Math.atan2(Math.sin(b.a),Math.abs(Math.cos(b.a)));shot=0;
+ const dx=Math.cos(b.a),dy=Math.sin(b.a);
  for(const e of E){if(e.hp<=0||b.hit.has(e))continue;const X=e.x-p.x,Y=e.y-p.y,along=X*dx+Y*dy,side=Math.abs(X*dy-Y*dx);
   if(along>0&&along<LEN&&side<p.lw+e.r){e.hp-=p.dmg*28*strike();e.hit=.15;if(e.hp<=0)e.byLaser=1;b.hit.add(e);burst(e.x,e.y,'#7aff9a',6);spray(e.x,e.y,30,3)}}
  p.kick=.1;if((b.t-=d)<=0)p.beam=null}
-function drawLaser(){if(!lasering()||p.die>0||(!p.beam&&p.ch<.6))return;const b=p.beam,a=b?b.a:p.la||0,f=HERO[heroFrame()],k=face?-1:1,M=muzzleAt(f,p.aim||0);
+function drawLaser(){if(!lasering()||p.die>0||!p.beam)return;const b=p.beam,a=b?b.a:p.la||0,f=HERO[heroFrame()],k=face?-1:1,M=muzzleAt(f,p.aim||0);
  const X=sx(p.x)+k*M[0],Y=sy(p.y)+M[1],X2=X+Math.cos(a)*LEN,Y2=Y+Math.sin(a)*LEN*K;x.save();x.lineCap='round';
  const line=(col,w)=>{x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.moveTo(X,Y);x.lineTo(X2,Y2);x.stroke()};
  if(b){x.globalCompositeOperation='lighter';const z=(1+Math.sin(t*60)*.08)*Math.min(1,b.t*6+.2);
@@ -384,8 +383,8 @@ p.inv-=d;amb(d);p.kick=Math.max(0,(p.kick||0)-d);p.dust=(p.dust||0)-d;if(p.mv&&p
  if((spawn-=d)<0){spawn=Math.max(.45,1.15-t/200)/DF;if(E.length<Math.min(26,8+t/11)*DF)enemy()}
  for(const e of E)if(Math.hypot(e.x-p.x,e.y-p.y)>900){const[dx,dy]=edge();e.x=inside(p.x,dx);e.y=inside(p.y,dy);e.born=t}
  if(E.some(e=>e.big&&e.hp>0))boss=t+45;else if(t>boss){enemy(true);snd('boss')}
- if(lasering())laser(d);else if((shot-=d)<0){let T,min=420;for(const e of E){const q=Math.hypot(e.x-p.x,e.y-p.y);if(q<min){min=q;T=e}}
-  if(T){const w=gunId(),W0=WPN[w];shot=p.rate*W0.rate;face=T.x<p.x;const k=face?-1:1,f=HERO[heroFrame()],close=min<75;let a=0,M=muzzleAt(f,0),aim=0;
+ if(lasering())laser(d);if(!p.beam&&(shot-=d)<0){let T,min=420;for(const e of E){const q=Math.hypot(e.x-p.x,e.y-p.y);if(q<min){min=q;T=e}}
+  if(T){const w=gunId(),W0=WPN[w];shot=(w==3?.55/(1+(.55/p.rate-1)*.12):p.rate)*W0.rate;face=T.x<p.x;const k=face?-1:1,f=HERO[heroFrame()],close=min<75;let a=0,M=muzzleAt(f,0),aim=0;
    // бластер и взгляд направляются точно на демона, пули летят из дула
    for(let n=0;n<3;n++){a=Math.atan2(T.y-p.y,T.x-p.x-(close?0:k*M[0]));aim=Math.atan2(Math.sin(a)*K,Math.abs(Math.cos(a)));M=muzzleAt(f,aim)}
    p.aim=aim;p.kick=.12;snd('shot');P.push({x:p.x,y:p.y-52,vx:face?90:-90,vy:-130,g:600,life:.45,col:'#ffd36a',s:'▪'});for(let i=0,N=p.n+W0.cnt-1;i<N;i++){const g=a+(i-(N-1)/2)*W0.spread+(Math.random()-.5)*(W0.jit||0);B.push({x:p.x+(close?0:k*M[0]),y:p.y,dx:close?k*M[0]:0,z:-M[1],vx:Math.cos(g)*W0.v,vy:Math.sin(g)*W0.v,life:W0.life,max:W0.life,w,left:p.pierce+W0.pierce,hit:new Set})}}}
@@ -560,7 +559,7 @@ const WPN=[
  {n:['Бластер','Blaster'],d:['ровно и надёжно','solid and reliable'],t:0,dmg:1,rate:1,cnt:1,spread:.18,v:450,life:1.2,pierce:0,c:['#ff8a1870','#ffd36a','#fff'],glow:'#08f'},
  {n:['Дробовик','Shotgun'],d:['5 дробин веером, вблизи мощно','5 pellets, strong up close'],t:120,dmg:.55,rate:1.5,cnt:5,spread:.15,v:430,life:.45,pierce:0,c:['#ff601070','#ffb040','#fff2c0'],glow:'#f60'},
  {n:['Автомат','Machine gun'],d:['очень быстрая стрельба','very fast fire'],t:240,dmg:.55,rate:.4,cnt:1,spread:.1,v:520,life:1,pierce:0,jit:.09,c:['#ffe02060','#fff070','#fff'],glow:'#dd0'},
- {n:['Лазер','Laser rifle'],d:['луч с зарядом: сносит всех на линии','charged beam: wipes out the whole line'],t:420,dmg:1.7,rate:1.05,cnt:1,spread:.14,v:850,life:.7,pierce:3,c:['#30ff6070','#7aff9a','#eaffef'],glow:'#0d4'},
+ {n:['Лазер','Laser rifle'],d:['убийства копят большой луч','kills charge a huge beam'],t:420,dmg:1.7,rate:1.05,cnt:1,spread:.14,v:850,life:.7,pierce:3,c:['#30ff6070','#7aff9a','#eaffef'],glow:'#0d4'},
  {n:['Плазмопушка','Plasma cannon'],d:['взрывается и бьёт всех рядом','explodes, hits all around'],t:600,dmg:2.4,rate:1.7,cnt:1,spread:.22,v:330,life:1.5,pierce:0,boom:70,c:['#c040ff80','#e48aff','#fff'],glow:'#c0f'}];
 const gunOwned=id=>localBest().time>=WPN[id].t;
 const gunId=()=>WPN[cfg.gun]&&gunOwned(cfg.gun)?cfg.gun:0;
@@ -1041,7 +1040,7 @@ function skins(){const have=localBest().time,cur=SKINS[cfg.skin]&&unlocked(cfg.s
   return'<button type="button" id="sk'+id+'" class="skin'+(id==cur?' on':'')+(ok?'':' locked')+'"'+(ok?'':' disabled')+'><img src="'+preview(id).toDataURL()+'" alt=""><strong>'+T(...k.n)+'</strong><span>'+(id==cur?T('✓ Надет','✓ Equipped'):ok?T('Надеть','Equip'):'🔒 '+T('продержись ','survive ')+time(k.t))+'</span></button>'}).join('')+'</div>',[[T('← Назад','← Back'),home]]);
  SKINS.forEach((k,id)=>{const e=document.getElementById('sk'+id);if(e)e.onclick=()=>{if(!unlocked(id))return;cfg.skin=id;try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}HERO=makeHero(id);skins()}})}
 function levels(){menu('<h2>'+T('Сложность','Difficulty')+'</h2>',[[T('☘ Легко','☘ Easy'),()=>play(.65)],[T('⚔ Средне','⚔ Normal'),()=>play(1)],[T('☠ Трудно','☠ Hard'),()=>play(1.4)],[T('← Назад','← Back'),home]])}
-function help(){menu('<h2>'+T('Как играть','How to play')+'</h2><p>'+T('Води пальцем, чтобы уворачиваться<br>(или WASD и стрелки).<br>Рывок: пробел или Shift. Пауза: Esc.<br>Стреляет космонавт сам.<br>Лазер копит заряд (стоя быстрее):<br>стреляет лучом сам по ближнему демону.<br>«Рывок» спасает от укусов.<br>Зелёные кристаллы дают уровни,<br>аптечки лечат.<br>Иногда демоны окружают:<br>прорывайся рывком.','Drag your finger to dodge<br>(or use WASD and arrows).<br>Dash: Space or Shift. Pause: Esc.<br>The astronaut shoots on his own.<br>Dash saves you from bites.<br>Green crystals give levels,<br>medkits heal.<br>Sometimes demons surround you:<br>dash through them.')+'</p>',[[T('← Назад','← Back'),home]])}
+function help(){menu('<h2>'+T('Как играть','How to play')+'</h2><p>'+T('Води пальцем, чтобы уворачиваться<br>(или WASD и стрелки).<br>Рывок: пробел или Shift. Пауза: Esc.<br>Стреляет космонавт сам.<br>Лазер: убивай демонов, и когда шкала<br>полная, он сам ударит большим лучом.<br>«Рывок» спасает от укусов.<br>Зелёные кристаллы дают уровни,<br>аптечки лечат.<br>Иногда демоны окружают:<br>прорывайся рывком.','Drag your finger to dodge<br>(or use WASD and arrows).<br>Dash: Space or Shift. Pause: Esc.<br>The astronaut shoots on his own.<br>Dash saves you from bites.<br>Green crystals give levels,<br>medkits heal.<br>Sometimes demons surround you:<br>dash through them.')+'</p>',[[T('← Назад','← Back'),home]])}
 let AC,master,nb,wind,ft=0,sback;const lastS={};
 function au(){if(!AC){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;AC=new A();master=AC.createDynamicsCompressor();const out=AC.createGain();master.connect(out);out.connect(AC.destination);master.out=out;out.gain.value=cfg.vol;
  nb=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const a=nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
