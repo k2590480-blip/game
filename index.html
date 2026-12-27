@@ -594,7 +594,7 @@ function pixArt(W0,H0,paint){const C=2,W=W0*4,H=H0*4,N=W/C,M=H/C,s=document.crea
 const NEW={2:{u:['#f4f2ea','#b6b4ae','#46464e'],v:['#082048','#1668c8','#c8f0ff','#0e4a90','#041026'],boot:['#4a66b0','#1c2c62'],glove:'#2c4288',a:'#4a6cc4',ad:'#14204e',t:'#ffd45a',td:'#a86c0a'},
  3:{u:['#8b919e','#5a606e','#1e2028'],v:['#2a0206','#c0121e','#ffa08a','#7a0810','#1a0204'],boot:['#4a4c56','#17181e'],glove:'#2a2c34',a:'#3a3d48',ad:'#101116',t:'#ff5a44',td:'#8a100a'}};
 const makeModel=(sk,list,wp=0,only=false)=>(list||[...Array(18).keys()]).map(f=>{const meta={},T=sk==1?SK[1]:null,N=sk>1?NEW[sk]:null;let gunAt;
- const ls=[0,1,2,3].map(ly=>pixArt(91,98,g=>{g.scale(100/130,100/140);if(only&&ly<3)return;
+ const ls=[0,1,2,3].map(ly=>pixArt(91,98,g=>{g.scale(100/130,100/140);g.translate(65,139);g.scale(.94,.94);g.translate(-65,-139);if(only&&ly<3)return;
  const U=T||N,L=U?U.u[0]:'#f2efe6',M=U?U.u[1]:'#b4b0a6',D=U?U.u[2]:'#4a4844',FL=U?U.u[1]:'#c4c0b6',FM=U?U.u[2]:'#7d7a73',FD=U?'#101014':'#282725';
  // оранжевый камуфляж
  const camo=(x,y,rx,ry,a)=>{g.save();g.translate(x,y);g.rotate(a||0);
@@ -730,7 +730,7 @@ const makeModel=(sk,list,wp=0,only=false)=>(list||[...Array(18).keys()]).map(f=>
  // плазменный бластер на уровне плеча
  if(ly==3){up();const k=f%2?.6:0;
   // где плечо, дуло и шея в этом кадре — для прицеливания
-  {const r=idle?.02:.07,c=Math.cos(r),d=Math.sin(r),at=(a,b)=>[56+c*(a-56)-d*(b-76),hy+br+d*(a-56)+c*(b-76)];meta.pv=at(53,45);meta.mz=at(105.5-k+ox,48.4+oy);meta.nk=at(60,33)}
+  {const r=idle?.02:.07,c=Math.cos(r),d=Math.sin(r),at=(a,b)=>[56+c*(a-56)-d*(b-76),hy+br+d*(a-56)+c*(b-76)];const fit=([a,b])=>[65+(a-65)*.94,139+(b-139)*.94];meta.pv=fit(at(53,45));meta.mz=fit(at(105.5-k+ox,48.4+oy));meta.nk=fit(at(60,33))}
   g.translate(-k-3,0);g.save();g.translate(ox,oy);g.translate(73,54);g.scale(.7,.7);g.translate(-73,-54);
  // само оружие — пиксельный спрайт: тут только запоминаем, где рукоять
  if(ly==3){const m=g.getTransform();gunAt=[Math.round((m.a*77.6+m.c*56.6+m.e)/4),Math.round((m.b*77.6+m.d*56.6+m.f)/4)]}
@@ -1094,7 +1094,9 @@ function board(back){if(!db)return offlineBoard(back);screen=()=>board(back);con
   if(!user)list.unshift([T('Участвовать','Join'),open('enter')]);else{if(!my)list.unshift([T('✎ Вписать имя в таблицу','✎ Add my name'),open('name')]);list.push([T('⚙ Мой аккаунт','⚙ My account'),open('account')])}}
  menu('<h2>'+title+'</h2><div id="lbox"'+(table?' data-table="1"':'')+'></div>'+fields,list);
  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v};set('nick',keep.nick||(my&&my.name)||'');set('email',keep.email);set('pass',keep.pass);paint()}
-const load=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{e.remove();no(new Error(T('не загрузился сервер Google','Google server did not load')))};document.head.appendChild(e)});
+const load=src=>new Promise((ok,no)=>{const e=document.createElement('script');const bad=()=>{clearTimeout(t);e.onload=e.onerror=null;e.remove();no(new Error(T('сервер не отвечает','server does not answer')))},t=setTimeout(bad,9000);e.src=src;e.async=false;e.onload=()=>{clearTimeout(t);ok()};e.onerror=bad;document.head.appendChild(e)});
+// библиотеку берём у Google, а если он не открывается — с запасного адреса
+async function loadSdk(){let err;for(const V of['https://www.gstatic.com/firebasejs/13.3.0/firebase-','https://cdn.jsdelivr.net/npm/firebase@13.3.0/firebase-'])try{await load(V+'app-compat.js');await Promise.all([load(V+'auth-compat.js'),load(V+'firestore-compat.js')]);return}catch(e){err=e}throw err}
 // ── админ, онлайн и баны ──
 // Кто админ, решает сервер (firestore-rules.txt); здесь только показ кнопок
 const ADMIN='k2590480@gmail.com';
@@ -1149,8 +1151,8 @@ function adminPaint(){const box=typeof document!='undefined'&&document.getElemen
  if(!list.length)el('p',T('Никого нет','Nobody here'),'',ls);
  for(const u of list){const b=btn(null,()=>{admSel=u.id;admSure=false;adminPaint()},'',ls);el('i',bans.has(u.id)?'⛔':'●',online(u)?'on':'',b);const d=el('span',null,'',b);el('strong',(u.name||T('без имени','no name'))+(adminIds.has(u.id)?' 👑':''),'',d);el('small',u.email||u.id,'',d);el('small',online(u)?T('в игре','online'):when(u.seen),'ago',b)}}
 async function connect(){const conf=window.FIREBASE_CONFIG;if(!conf){netErr='firebase-config.js';return}
- try{const V='https://www.gstatic.com/firebasejs/13.3.0/firebase-';await load(V+'app-compat.js');await Promise.all([load(V+'auth-compat.js'),load(V+'firestore-compat.js')]);
-  if(!firebase.apps||!firebase.apps.length)firebase.initializeApp(conf);auth=firebase.auth();auth.languageCode=cfg.lang;db=firebase.firestore();adminStart();if(onHome)home();
+ try{await loadSdk();
+  if(!firebase.apps||!firebase.apps.length)firebase.initializeApp(conf);auth=firebase.auth();auth.languageCode=cfg.lang;db=firebase.firestore();try{db.settings({experimentalForceLongPolling:true,merge:true})}catch(e){}adminStart();if(onHome)home();
   db.collection('scores').orderBy('kills','desc').limit(20).onSnapshot({includeMetadataChanges:true},sn=>{offline=sn.metadata.fromCache&&!sn.docs.length;rows=sn.docs.map(q=>{const v=q.data();return{id:q.id,name:String(v.name||'—'),kills:num(v.kills),time:num(v.time)}}).sort((a,b)=>b.kills-a.kills||b.time-a.time);paint()},x=>say(T('Нет связи с таблицей. Код: ','Cannot reach the leaderboard. Code: ')+(x&&x.code||'?')));
   auth.onAuthStateChanged(u=>{user=u;adminAuth(u);my=null;seen=false;if(unMine){unMine();unMine=null}netState='';
    if(u){unMine=db.collection('scores').doc(u.uid).onSnapshot({includeMetadataChanges:true},s=>{const had=seen,hadMy=!!my;my=s.exists?s.data():null;if(my&&(!hadMy))setTimeout(()=>presence(false),1500);if(!s.metadata.fromCache||my)seen=true;push();if(my)pending='';else if(seen&&pending){const n=pending;pending='';claim(n)}if(had!=seen||(!hadMy&&my))refresh();else paint()},x=>say(T('Нет связи с таблицей. Код: ','Cannot reach the leaderboard. Code: ')+(x&&x.code||'?')))}
