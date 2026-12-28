@@ -1197,7 +1197,7 @@ function adminPaint(){const box=typeof document!='undefined'&&document.getElemen
  const all=people||[],day=Date.now()-864e5,st=document.getElementById('ast'),tb=document.getElementById('atb'),ls=document.getElementById('als');st.textContent=tb.textContent=ls.textContent='';
  for(const[n,v]of[[T('Всего','Total'),all.length],[T('Онлайн','Online'),all.filter(online).length],[T('За сутки','24 h'),all.filter(u=>ms(u.seen)>day).length],[T('В бане','Banned'),bans.size]]){const d=el('div',n,'',st);el('b',v,'',d)}
  for(const[k,n]of[['all',T('Все','All')],['on',T('Онлайн','Online')],['ban',T('Бан','Banned')]])btn(n,()=>{admFilter=k;adminPaint()},k==admFilter?'sel':'',tb);
- if(admErr){el('p',T('Нет доступа. Обнови правила в Firebase. Код: ','No access. Update the Firebase rules. Code: ')+admErr,'red',ls);return}
+ if(admErr){el('p',admErr=='NETWORK'?T('Нет связи с сервером. Подожди немного.','No connection to the server. Please wait.'):T('Нет доступа. Обнови правила в Firebase. Код: ','No access. Update the Firebase rules. Code: ')+admErr,'red',ls);return}
  if(!people){el('p',T('Загрузка…','Loading…'),'',ls);return}
  let list=all;if(admFilter=='ban')list=[...bans].map(([id,b])=>all.find(u=>u.id==id)||{id,name:b.name});else if(admFilter=='on')list=all.filter(online);
  const q=admFind.toLowerCase();if(q)list=list.filter(u=>((u.name||'')+' '+(u.email||'')).toLowerCase().includes(q));
@@ -1214,8 +1214,22 @@ function makeDb(){
  const ask=async(url,opt,ms)=>{const a=new AbortController,t=setTimeout(()=>a.abort(),ms);
   try{const r=await fetch(url,{...opt,cache:'no-store',signal:a.signal});return[r,await r.json()]}catch(e){throw fail('NETWORK')}finally{clearTimeout(t)}};
  const code=n=>fail(n==401||n==403?'PERMISSION_DENIED':'HTTP '+n);
+ // вход обновляется на сервере Google, который без VPN открывается не всегда: тогда просим свой сервер
+ let own=null,pend=null,failAt=0;
+ const fresh=async u=>{
+  try{return await Promise.race([u.getIdToken(),new Promise((_,no)=>setTimeout(no,6000))])}catch(e){}
+  try{const[r,v]=await ask(PROXY_URL,{method:'POST',body:JSON.stringify({refresh:u.refreshToken})},20000);
+   if(v&&v.status==200&&v.body&&v.body.token){own={uid:u.uid,token:v.body.token,until:Date.now()+50*60000};return own.token}}catch(e){}
+  failAt=Date.now();return null};
+ // '' — гость, null — войти пока не вышло
+ const login=()=>{const u=auth&&auth.currentUser;if(!u)return'';
+  if(own&&own.uid==u.uid&&Date.now()<own.until)return own.token;
+  if(Date.now()-failAt<30000)return null;
+  if(!pend)pend=fresh(u).finally(()=>pend=null);return pend};
  const call=async(path,method='GET',body,query={})=>{
-  const u=auth&&auth.currentUser,token=u?await u.getIdToken():'';
+  const t=await login();
+  try{return await send(t||'',path,method,body,query)}catch(e){throw t===null&&e.code=='PERMISSION_DENIED'?fail('NETWORK'):e}};
+ const send=async(token,path,method,body,query)=>{
   if(!viaProxy){const q=new URLSearchParams(query);if(token)q.set('auth',token);
    try{const[r,v]=await ask(DB_URL+'/'+path.split('/').map(encodeURIComponent).join('/')+'.json'+(String(q)?'?'+q:''),{method,body:body===undefined?undefined:JSON.stringify(body)},6000);
     if(!r.ok)throw code(r.status);return v}
