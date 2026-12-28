@@ -1206,14 +1206,24 @@ function adminPaint(){const box=typeof document!='undefined'&&document.getElemen
 // таблица живёт в Realtime Database. «Живое» соединение без VPN не проходит,
 // поэтому ходим обычными HTTPS-запросами и перечитываем данные по таймеру.
 const DB_URL='https://game-81d9c-default-rtdb.europe-west1.firebasedatabase.app';
+const PROXY_URL='https://script.google.com/macros/s/AKfycby_X_XnSwpCoJVaXZM0oT9gLZMW_z14uQF1USC5Pi-Yjfm8MSFOxuL-3DO1IQMQt89DPA/exec';
 function makeDb(){
+ let viaProxy=false;
  const subs=new Set,fail=code=>Object.assign(new Error(code),{code});
+ // сначала напрямую в базу; если связи нет, то через свой сервер (открывается без VPN)
+ const ask=async(url,opt,ms)=>{const a=new AbortController,t=setTimeout(()=>a.abort(),ms);
+  try{const r=await fetch(url,{...opt,cache:'no-store',signal:a.signal});return[r,await r.json()]}catch(e){throw fail('NETWORK')}finally{clearTimeout(t)}};
+ const code=n=>fail(n==401||n==403?'PERMISSION_DENIED':'HTTP '+n);
  const call=async(path,method='GET',body,query={})=>{
-  const u=auth&&auth.currentUser,q=new URLSearchParams(query);if(u)q.set('auth',await u.getIdToken());
-  const a=new AbortController,t=setTimeout(()=>a.abort(),12000);let r,v;
-  try{r=await fetch(DB_URL+'/'+path.split('/').map(encodeURIComponent).join('/')+'.json'+(String(q)?'?'+q:''),{method,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',signal:a.signal});v=await r.json()}
-  catch(e){throw fail('NETWORK')}finally{clearTimeout(t)}
-  if(!r.ok)throw fail(r.status==401||r.status==403?'PERMISSION_DENIED':'HTTP '+r.status);return v};
+  const u=auth&&auth.currentUser,token=u?await u.getIdToken():'';
+  if(!viaProxy){const q=new URLSearchParams(query);if(token)q.set('auth',token);
+   try{const[r,v]=await ask(DB_URL+'/'+path.split('/').map(encodeURIComponent).join('/')+'.json'+(String(q)?'?'+q:''),{method,body:body===undefined?undefined:JSON.stringify(body)},6000);
+    if(!r.ok)throw code(r.status);return v}
+   catch(e){if(e.code!='NETWORK')throw e}}
+  // тело идёт простым текстом, иначе Google Script не примет запрос из браузера
+  const[r,v]=await ask(PROXY_URL,{method:'POST',body:JSON.stringify({path,method,body,query,auth:token||undefined})},20000);
+  if(!r.ok||!v||!v.status)throw fail('NETWORK');viaProxy=true;
+  if(v.status<200||v.status>299)throw code(v.status);return v.body};
  const write=async(path,method,body)=>{await call(path,method,body);subs.forEach(f=>f())};
  const snap=(id,v)=>({id,exists:v!=null,data:()=>v,metadata:{fromCache:false}});
  // подписка: сразу читаем, потом раз в every мс; колбэк — только когда что-то изменилось
@@ -1221,7 +1231,7 @@ function makeDb(){
   const run=async()=>{if(off)return;if(busy){again=true;return}busy=true;
    try{const v=await load(),j=JSON.stringify(v);if(!off&&(j!==last||bad)){last=j;bad=false;cb(make(v))}}catch(e){if(!off&&!bad){bad=true;err&&err(e)}}
    busy=false;if(again){again=false;run()}};
-  const tick=setInterval(()=>{if(typeof document=='undefined'||!document.hidden||last===undefined)run()},every);subs.add(run);run();
+  let at=Date.now();const tick=setInterval(()=>{if(viaProxy&&Date.now()-at<every*3-500)return;if(typeof document=='undefined'||!document.hidden||last===undefined){at=Date.now();run()}},every);subs.add(run);run();
   return()=>{off=true;clearInterval(tick);subs.delete(run)}};
  const list=(path,field,desc,n)=>({onSnapshot:(...a)=>listen(()=>call(path,'GET',undefined,field?{orderBy:JSON.stringify(field),limitToLast:n}:{}),v=>{
    const docs=Object.entries(v||{});if(field)docs.sort((x,y)=>(desc?-1:1)*((x[1][field]||0)-(y[1][field]||0)));
